@@ -144,11 +144,19 @@ $pctPesan = ($totalDist > 0) ? round(($pesanDone / $totalDist) * 100) : 0;
                                 $limitUnit = $dist['_limit_unit'];
                                 $isOverLimit = ($limitRow > 0 && $subTotalBeli > $limitRow);
                                 $namaKomp = $dist['nama_komponen'] ?? $dist['komponen'] ?? '-';
+                                $spekKomp = trim((string)($dist['spesifikasi'] ?? ''));
                                 ?>
                                 <tr class="hover:bg-slate-50/70 transition-colors">
                                     <td class="py-2 px-3 text-center text-slate-400 font-mono text-[11px]"><?= $no++ ?></td>
-                                    <td class="py-2 px-3 text-xs font-bold text-slate-800 break-words">
-                                        <?= htmlspecialchars($namaKomp) ?>
+                                    <td class="py-2 px-3 text-xs">
+                                        <div class="font-bold text-slate-800 break-words"><?= htmlspecialchars($namaKomp) ?></div>
+                                        <?php if ($spekKomp !== ''): ?>
+                                            <div class="text-[11px] font-normal text-slate-500 truncate mt-0.5 pro-dark-tooltip cursor-help"
+                                                 data-tooltip-title="<?= htmlspecialchars($namaKomp) ?>"
+                                                 data-tooltip-body="<?= htmlspecialchars($spekKomp) ?>">
+                                                <?= htmlspecialchars($spekKomp) ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="py-2 px-2 text-center whitespace-nowrap font-bold text-slate-800 text-xs">
                                         <?= (float)$dist['jumlah'] ?> <?= htmlspecialchars($dist['satuan'] ?? 'Unit') ?>
