@@ -336,14 +336,22 @@ function executePrintTujuan() {
     const alamat = document.getElementById('pt_alamat').value.trim();
     const hpPenerima = document.getElementById('pt_hp_penerima').value.trim();
 
-    const w = window.open('', '_blank', 'width=720,height=520');
-    if (!w) {
-        alert('Popup diblokir browser. Izinkan popup untuk mencetak label.');
-        return;
-    }
+    let frame = document.getElementById('printTujuanFrame');
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.id = 'printTujuanFrame';
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    frame.style.visibility = 'hidden';
+    document.body.appendChild(frame);
 
-    w.document.open();
-    w.document.write(`<!DOCTYPE html>
+    const doc = frame.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -428,14 +436,15 @@ function executePrintTujuan() {
             <div class="receiver-hp">No. HP: ${escPrintHtml(hpPenerima || '-')}</div>
         </div>
     </div>
-    <script>
-        window.onload = function () {
-            window.focus();
-            window.print();
-        };
-    <\/script>
 </body>
 </html>`);
-    w.document.close();
+    doc.close();
+
+    frame.onload = function () {
+        setTimeout(() => {
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }, 50);
+    };
 }
 </script>
