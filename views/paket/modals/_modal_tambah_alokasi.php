@@ -93,7 +93,7 @@
                             Pilih Tujuan Penerima <span class="text-rose-500">*</span>
                         </label>
                         <span class="text-[11px] text-slate-400">
-                            Wilayah: <strong class="text-slate-600"><?= htmlspecialchars($paket['kab_kota'] ?: 'Semua Wilayah') ?></strong>
+                            Wilayah: <strong class="text-slate-600">Semua Wilayah</strong>
                             &bull; <span id="tujuan_count_label"><?= count($lokasiList) ?> tujuan</span>
                         </span>
                     </div>

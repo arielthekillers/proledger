@@ -679,8 +679,12 @@ class Kolaborasi {
      */
     public function getDistribusiPerTujuan(int $kolabId) {
         $stmt = $this->db->prepare("
-            SELECT pd.id, pd.paket_id, pd.item_id, pd.nama_tujuan, pd.kab_kota, pd.alamat,
-                   pd.nama_pic, pd.no_kontak, pd.jumlah, pd.status_barang, pd.status_distribusi,
+            SELECT pd.id, pd.paket_id, pd.item_id, pd.nama_tujuan,
+                   COALESCE(NULLIF(TRIM(pd.kab_kota), ''), lp.kab_kota) as kab_kota,
+                   COALESCE(NULLIF(TRIM(pd.alamat), ''), lp.alamat_lengkap) as alamat,
+                   COALESCE(NULLIF(TRIM(pd.nama_pic), ''), lp.nama_pic) as nama_pic,
+                   COALESCE(NULLIF(TRIM(pd.no_kontak), ''), lp.no_kontak) as no_kontak,
+                   pd.jumlah, pd.status_barang, pd.status_distribusi,
                    pd.ekspedisi, pd.no_resi,
                    pk.kode_paket, pk.nama_paket,
                    pi.komponen, pi.satuan,
@@ -689,6 +693,7 @@ class Kolaborasi {
             INNER JOIN paket_group pg ON kg.group_id = pg.id
             INNER JOIN paket_kegiatan pk ON pk.group_id = pg.id
             INNER JOIN paket_distribusi pd ON pd.paket_id = pk.id
+            LEFT JOIN lokasi_penerima lp ON pd.lokasi_id = lp.id
             LEFT JOIN paket_items pi ON pd.item_id = pi.id
             LEFT JOIN perusahaan p ON pk.perusahaan_id = p.id
             WHERE kg.kolaborasi_id = ?

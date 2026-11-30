@@ -18,7 +18,7 @@ class PaketKegiatan {
      */
     private function ensureDokSelesaiColumn() {
         if (self::$schemaChecked) return;
-        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_schema_ok_pk'])) {
+        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_schema_ok_pk_v2'])) {
             self::$schemaChecked = true;
             return;
         }
@@ -32,8 +32,20 @@ class PaketKegiatan {
             if (!$colDiterima) {
                 $this->db->exec("ALTER TABLE paket_kegiatan ADD COLUMN pagu_diterima DECIMAL(15,2) NULL DEFAULT NULL AFTER pagu_nego");
             }
+            $this->db->exec("
+                CREATE TABLE IF NOT EXISTS paket_delegasi (
+                    id INT(11) AUTO_INCREMENT PRIMARY KEY,
+                    paket_id INT(11) NOT NULL,
+                    owner_user_id INT(11) NOT NULL,
+                    delegate_user_id INT(11) NOT NULL,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_paket_delegate (paket_id, delegate_user_id),
+                    INDEX idx_pdel_delegate (delegate_user_id),
+                    INDEX idx_pdel_paket (paket_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
             if (session_status() === PHP_SESSION_ACTIVE) {
-                $_SESSION['_schema_ok_pk'] = true;
+                $_SESSION['_schema_ok_pk_v2'] = true;
             }
         } catch (Throwable $e) {
             // Abaikan jika permission terbatas
@@ -160,23 +172,32 @@ class PaketKegiatan {
             $params[] = $filters['max_pagu'];
         }
 
-        // Filter by delegated_user_id (Group Paket yang dibagikan akses kelolanya ke user)
+        // Filter by delegated_user_id (Delegasi langsung per paket ATAU delegasi via Group Paket)
         if (!empty($filters['delegated_user_id'])) {
-            $sql .= " AND EXISTS (
-                SELECT 1 FROM group_delegasi gd
-                WHERE gd.group_id = pk.group_id
-                  AND gd.delegate_user_id = ?
-                  AND (
-                      gd.all_pakets = 1
-                      OR EXISTS (
-                          SELECT 1 FROM group_delegasi_pakets gdp
-                          WHERE gdp.group_id = pk.group_id
-                            AND gdp.delegate_user_id = gd.delegate_user_id
-                            AND gdp.paket_id = pk.id
+            $delUid = (int)$filters['delegated_user_id'];
+            $sql .= " AND (
+                EXISTS (
+                    SELECT 1 FROM paket_delegasi pdel
+                    WHERE pdel.paket_id = pk.id
+                      AND pdel.delegate_user_id = ?
+                )
+                OR EXISTS (
+                    SELECT 1 FROM group_delegasi gd
+                    WHERE gd.group_id = pk.group_id
+                      AND gd.delegate_user_id = ?
+                      AND (
+                          gd.all_pakets = 1
+                          OR EXISTS (
+                              SELECT 1 FROM group_delegasi_pakets gdp
+                              WHERE gdp.group_id = pk.group_id
+                                AND gdp.delegate_user_id = gd.delegate_user_id
+                                AND gdp.paket_id = pk.id
+                          )
                       )
-                  )
+                )
             )";
-            $params[] = (int)$filters['delegated_user_id'];
+            $params[] = $delUid;
+            $params[] = $delUid;
         }
         
         $sql .= " ORDER BY pk.created_at DESC";
@@ -741,5 +762,49 @@ class PaketKegiatan {
             'total_bast' => 0,
             'bast_done' => 0,
         ];
+    }
+
+    /**
+     * Daftar user yang diberi akses kelola langsung pada 1 paket kegiatan
+     */
+    public function getDelegations(int $paketId): array {
+        $stmt = $this->db->prepare("
+            SELECT pd.id, pd.paket_id, pd.owner_user_id, pd.delegate_user_id, pd.created_at, u.name, u.email
+            FROM paket_delegasi pd
+            INNER JOIN users u ON pd.delegate_user_id = u.id
+            WHERE pd.paket_id = ?
+            ORDER BY pd.created_at DESC
+        ");
+        $stmt->execute([$paketId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Tambahkan akses kelola langsung ke user lain untuk 1 paket
+     */
+    public function addDelegation(int $paketId, int $ownerUserId, int $delegateUserId): bool {
+        $stmt = $this->db->prepare("
+            INSERT IGNORE INTO paket_delegasi (paket_id, owner_user_id, delegate_user_id)
+            VALUES (?, ?, ?)
+        ");
+        return $stmt->execute([$paketId, $ownerUserId, $delegateUserId]);
+    }
+
+    /**
+     * Cabut akses kelola langsung user dari 1 paket
+     */
+    public function removeDelegation(int $paketId, int $delegateUserId): bool {
+        $stmt = $this->db->prepare("DELETE FROM paket_delegasi WHERE paket_id = ? AND delegate_user_id = ?");
+        return $stmt->execute([$paketId, $delegateUserId]);
+    }
+
+    /**
+     * Cek apakah paket didelegasikan langsung ke user
+     */
+    public function isPaketDirectlyDelegatedToUser(int $paketId, int $userId): bool {
+        if ($paketId <= 0 || $userId <= 0) return false;
+        $stmt = $this->db->prepare("SELECT 1 FROM paket_delegasi WHERE paket_id = ? AND delegate_user_id = ? LIMIT 1");
+        $stmt->execute([$paketId, $userId]);
+        return (bool)$stmt->fetchColumn();
     }
 }

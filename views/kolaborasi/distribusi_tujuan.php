@@ -138,6 +138,17 @@ sort($kotaList);
                                     <?= $t['cnt_belum'] ?> Belum Dipesan
                                 </span>
                             <?php endif; ?>
+                            <button type="button"
+                                    onclick='event.stopPropagation(); openPrintTujuanModal(<?= json_encode([
+                                        "nama_tujuan" => $t["nama_tujuan"] ?? "",
+                                        "alamat"      => $t["alamat"] ?: ($t["kab_kota"] ?? ""),
+                                        "no_kontak"   => $t["no_kontak"] ?? "",
+                                    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-2xs cursor-pointer transition-colors"
+                                    title="Cetak label alamat tujuan (A6 / 1/4 A4)">
+                                <ion-icon name="print-outline" class="text-xs"></ion-icon>
+                                <span>Cetak</span>
+                            </button>
                         </div>
                     </div>
 
@@ -235,5 +246,196 @@ function filterTujuanCards() {
             });
         }
     });
+}
+</script>
+
+<!-- Modal Popup Cetak Tujuan (A6 / A4 dibagi 4) -->
+<div id="modalPrintTujuan" class="app-modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 opacity-0 pointer-events-none hidden">
+    <div class="modal-card bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full transform scale-95 opacity-0 transition-all duration-200 overflow-hidden">
+        <div class="px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-base shadow-xs">
+                    <ion-icon name="print-outline"></ion-icon>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-800 text-sm">Cetak Label Tujuan</h3>
+                    <p class="text-[11px] text-slate-500">Ukuran A6 (148 &times; 105 mm / A4 dibagi 4)</p>
+                </div>
+            </div>
+            <button type="button" data-modal-close="modalPrintTujuan" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer">
+                <ion-icon name="close-outline" class="text-xl"></ion-icon>
+            </button>
+        </div>
+
+        <form onsubmit="event.preventDefault(); executePrintTujuan();" class="p-5 space-y-3.5">
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Pengirim</label>
+                <input type="text" id="pt_pengirim"
+                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-indigo-500 focus:bg-white">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">No. HP Pengirim</label>
+                <input type="text" id="pt_hp_pengirim"
+                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-indigo-500 focus:bg-white">
+            </div>
+
+            <div class="border-t border-slate-100 pt-3 space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Penerima (Tujuan)</label>
+                    <input type="text" id="pt_penerima"
+                           class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500 focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Alamat Tujuan</label>
+                    <textarea id="pt_alamat" rows="2"
+                              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-indigo-500 focus:bg-white"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">No. HP Penerima</label>
+                    <input type="text" id="pt_hp_penerima"
+                           class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-indigo-500 focus:bg-white">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" data-modal-close="modalPrintTujuan"
+                        class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs cursor-pointer shadow-xs">
+                    <ion-icon name="print-outline" class="text-sm"></ion-icon>
+                    <span>Cetak</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const DEFAULT_PENGIRIM_LABEL = 'Cabang Dinas Pendidikan Wilayah II Provinsi Kalimantan Timur';
+const DEFAULT_HP_PENGIRIM = <?= json_encode($activeCompanyPhone ?? '') ?>;
+
+function openPrintTujuanModal(t) {
+    document.getElementById('pt_pengirim').value = DEFAULT_PENGIRIM_LABEL;
+    document.getElementById('pt_hp_pengirim').value = DEFAULT_HP_PENGIRIM || '';
+    document.getElementById('pt_penerima').value = t.nama_tujuan || '';
+    document.getElementById('pt_alamat').value = t.alamat || '';
+    document.getElementById('pt_hp_penerima').value = t.no_kontak || '';
+    window.ProModal.open('modalPrintTujuan');
+}
+
+function escPrintHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function executePrintTujuan() {
+    const pengirim = document.getElementById('pt_pengirim').value.trim();
+    const hpPengirim = document.getElementById('pt_hp_pengirim').value.trim();
+    const penerima = document.getElementById('pt_penerima').value.trim();
+    const alamat = document.getElementById('pt_alamat').value.trim();
+    const hpPenerima = document.getElementById('pt_hp_penerima').value.trim();
+
+    const w = window.open('', '_blank', 'width=720,height=520');
+    if (!w) {
+        alert('Popup diblokir browser. Izinkan popup untuk mencetak label.');
+        return;
+    }
+
+    w.document.open();
+    w.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Label Tujuan - ${escPrintHtml(penerima)}</title>
+<style>
+    @page { size: 148mm 105mm; margin: 4mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        color: #0f172a;
+        background: #fff;
+    }
+    .label-box {
+        width: 140mm;
+        height: 97mm;
+        border: 2px solid #0f172a;
+        padding: 5mm 6mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .sec-title {
+        font-size: 9pt;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #475569;
+        margin-bottom: 1.5mm;
+    }
+    .sender-name {
+        font-size: 11pt;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .sender-hp {
+        font-size: 9.5pt;
+        margin-top: 1mm;
+    }
+    .divider {
+        border-top: 1.5px dashed #64748b;
+        margin: 3mm 0;
+    }
+    .receiver-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .receiver-name {
+        font-size: 15pt;
+        font-weight: 800;
+        line-height: 1.25;
+        margin-bottom: 2mm;
+    }
+    .receiver-addr {
+        font-size: 10.5pt;
+        line-height: 1.35;
+        white-space: pre-line;
+        margin-bottom: 2.5mm;
+    }
+    .receiver-hp {
+        font-size: 10.5pt;
+        font-weight: 700;
+    }
+    @media print {
+        body { -webkit-print-color-adjust: exact; }
+    }
+</style>
+</head>
+<body>
+    <div class="label-box">
+        <div>
+            <div class="sec-title">Pengirim</div>
+            <div class="sender-name">${escPrintHtml(pengirim || '-')}</div>
+            <div class="sender-hp">No. HP: ${escPrintHtml(hpPengirim || '-')}</div>
+        </div>
+        <div class="divider"></div>
+        <div class="receiver-wrap">
+            <div class="sec-title">Kepada / Penerima</div>
+            <div class="receiver-name">${escPrintHtml(penerima || '-')}</div>
+            <div class="receiver-addr">${escPrintHtml(alamat || '-')}</div>
+            <div class="receiver-hp">No. HP: ${escPrintHtml(hpPenerima || '-')}</div>
+        </div>
+    </div>
+    <script>
+        window.onload = function () {
+            window.focus();
+            window.print();
+        };
+    <\/script>
+</body>
+</html>`);
+    w.document.close();
 }
 </script>

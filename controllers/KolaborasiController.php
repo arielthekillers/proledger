@@ -237,13 +237,16 @@ class KolaborasiController {
         }
 
         $analisa = $this->kolabModel->getDistribusiPerTujuan($kolabId);
+        $activeComp = getActivePerusahaan();
+        $activeCompanyPhone = trim((string)($activeComp['telepon'] ?? ''));
 
         $this->view('kolaborasi/distribusi_tujuan', [
-            'title'      => 'Analisa Distribusi Per Tujuan: ' . $kolab['nama'],
-            'active'     => 'kolaborasi',
-            'kolab'      => $kolab,
-            'tujuanList' => $analisa['tujuanList'],
-            'totals'     => $analisa['totals'],
+            'title'              => 'Analisa Distribusi Per Tujuan: ' . $kolab['nama'],
+            'active'             => 'kolaborasi',
+            'kolab'              => $kolab,
+            'tujuanList'         => $analisa['tujuanList'],
+            'totals'             => $analisa['totals'],
+            'activeCompanyPhone' => $activeCompanyPhone,
         ]);
     }
 

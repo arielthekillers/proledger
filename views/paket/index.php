@@ -1557,11 +1557,58 @@
                 <ion-icon name="options-outline" class="text-sm text-amber-500"></ion-icon>
                 <span>Atur Skema Potongan</span>
             </button>
+            <button type="button" onclick="triggerMenuDelegasiPaket()" class="w-full px-3.5 py-1.5 text-left flex items-center gap-2 hover:bg-indigo-50 hover:text-indigo-700 transition-colors cursor-pointer">
+                <ion-icon name="person-add-outline" class="text-sm text-indigo-600"></ion-icon>
+                <span>Akses Kelola (Delegasi)</span>
+            </button>
             <button type="button" onclick="triggerMenuHapusPaket()" class="w-full px-3.5 py-1.5 text-left flex items-center gap-2 hover:bg-rose-50 text-rose-600 transition-colors cursor-pointer">
                 <ion-icon name="trash-outline" class="text-sm text-rose-500"></ion-icon>
                 <span>Hapus Paket Kegiatan</span>
             </button>
         <?php endif; ?>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- MODAL: AKSES KELOLA PAKET (DELEGASI LANGSUNG)                  -->
+<!-- ============================================================== -->
+<div id="modalDelegasiPaket" class="app-modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 opacity-0 pointer-events-none hidden">
+    <div class="modal-card bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full transform scale-95 opacity-0 transition-all duration-200 overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-base shadow-xs shrink-0">
+                    <ion-icon name="person-add-outline"></ion-icon>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-bold text-slate-800 text-sm">Akses Kelola Paket (Delegasi)</h3>
+                    <p id="delegasiPaketSubtitle" class="text-[11px] text-slate-500 truncate">Bagikan akses kelola langsung untuk paket ini</p>
+                </div>
+            </div>
+            <button type="button" data-modal-close="modalDelegasiPaket" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer shrink-0">
+                <ion-icon name="close-outline" class="text-xl"></ion-icon>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-4 overflow-y-auto">
+            <form id="formDelegasiPaket" onsubmit="submitPaketDelegation(event)" class="flex gap-2">
+                <input type="email" id="delegasiPaketEmail" name="email" required placeholder="Email user pelaksana..."
+                       class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-indigo-500 focus:bg-white">
+                <button type="submit" id="btnSubmitDelegasiPaket" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs cursor-pointer shrink-0">
+                    Bagikan
+                </button>
+            </form>
+
+            <div id="delegasiPaketAlert" class="hidden px-3 py-2 rounded-xl text-xs font-medium"></div>
+
+            <div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                    Daftar Pengelola (<span id="delegasiPaketCount">0</span>)
+                </div>
+                <div id="delegasiPaketList" class="space-y-2 max-h-60 overflow-y-auto">
+                    <p class="text-xs text-slate-400 italic">Memuat daftar pengelola...</p>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -3399,6 +3446,169 @@ function openEditPaguModal(p) {
     document.getElementById('pagu_modal_diterima').value = (p.pagu_diterima && parseFloat(p.pagu_diterima) > 0) ? Math.round(parseFloat(p.pagu_diterima)).toLocaleString('id-ID') : '';
 
     window.ProModal.open('modalEditPagu');
+}
+
+window.currentDelegasiPaketKode = null;
+
+function triggerMenuDelegasiPaket() {
+    if (!currentPaketData) return;
+    const pkg = currentPaketData;
+    closeActionMenu();
+    openDelegasiPaketModal(pkg);
+}
+
+function openDelegasiPaketModal(p) {
+    if (!p) return;
+    const kode = p.kode_paket || p.id;
+    window.currentDelegasiPaketKode = kode;
+    const sub = document.getElementById('delegasiPaketSubtitle');
+    if (sub) sub.textContent = (p.nama_paket || '') + (p.kode_paket ? ' [' + p.kode_paket + ']' : '');
+    const emailInput = document.getElementById('delegasiPaketEmail');
+    if (emailInput) emailInput.value = '';
+    showDelegasiPaketAlert('', '');
+    const listEl = document.getElementById('delegasiPaketList');
+    if (listEl) listEl.innerHTML = '<p class="text-xs text-slate-400 italic">Memuat daftar pengelola...</p>';
+    window.ProModal.open('modalDelegasiPaket');
+    loadPaketDelegations(kode);
+}
+
+function showDelegasiPaketAlert(msg, type) {
+    const el = document.getElementById('delegasiPaketAlert');
+    if (!el) return;
+    if (!msg) {
+        el.className = 'hidden px-3 py-2 rounded-xl text-xs font-medium';
+        el.textContent = '';
+        return;
+    }
+    el.className = type === 'success'
+        ? 'px-3 py-2 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'px-3 py-2 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+    el.textContent = msg;
+}
+
+function loadPaketDelegations(kode) {
+    fetch('<?= APP_URL ?>/paket/delegations/' + encodeURIComponent(kode))
+        .then(r => r.json())
+        .then(data => {
+            if (!data || !data.success) {
+                showDelegasiPaketAlert((data && data.message) ? data.message : 'Gagal memuat daftar pengelola.', 'error');
+                document.getElementById('delegasiPaketList').innerHTML = '';
+                return;
+            }
+            renderPaketDelegations(data);
+        })
+        .catch(() => {
+            showDelegasiPaketAlert('Terjadi kesalahan jaringan saat memuat data.', 'error');
+        });
+}
+
+function escapeDelegasiHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function renderPaketDelegations(data) {
+    const direct = data.delegations || [];
+    const viaGroup = data.group_delegations || [];
+    const countEl = document.getElementById('delegasiPaketCount');
+    if (countEl) countEl.textContent = direct.length + viaGroup.length;
+
+    const listEl = document.getElementById('delegasiPaketList');
+    if (!listEl) return;
+
+    if (!direct.length && !viaGroup.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 italic">Belum ada user lain yang diberi akses kelola.</p>';
+        return;
+    }
+
+    let html = '';
+    direct.forEach(dl => {
+        const uid = parseInt(dl.delegate_user_id, 10);
+        html += `
+            <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200/70">
+                <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-800 truncate">${escapeDelegasiHtml(dl.name)}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${escapeDelegasiHtml(dl.email)}</div>
+                </div>
+                <button type="button" onclick="removePaketDelegation(${uid}, '${escapeDelegasiHtml(dl.name).replace(/'/g, "\\'")}')"
+                        class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 shrink-0 cursor-pointer">
+                    Cabut
+                </button>
+            </div>
+        `;
+    });
+    viaGroup.forEach(gd => {
+        html += `
+            <div class="flex items-center justify-between gap-2 p-2.5 bg-indigo-50/40 rounded-xl border border-indigo-200/70">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-slate-800 truncate">${escapeDelegasiHtml(gd.name)}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-100 text-indigo-700 shrink-0">Dari Group</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 truncate">${escapeDelegasiHtml(gd.email)}</div>
+                </div>
+            </div>
+        `;
+    });
+    listEl.innerHTML = html;
+}
+
+function submitPaketDelegation(e) {
+    e.preventDefault();
+    const kode = window.currentDelegasiPaketKode;
+    if (!kode) return;
+    const emailInput = document.getElementById('delegasiPaketEmail');
+    const btn = document.getElementById('btnSubmitDelegasiPaket');
+    const email = (emailInput?.value || '').trim();
+    if (!email) return;
+
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+    showDelegasiPaketAlert('', '');
+
+    const fd = new FormData();
+    fd.append('csrf_token', '<?= generateCSRFToken() ?>');
+    fd.append('email', email);
+
+    fetch('<?= APP_URL ?>/paket/addDelegation/' + encodeURIComponent(kode), {
+        method: 'POST',
+        body: fd
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data && data.success) {
+            if (emailInput) emailInput.value = '';
+            showDelegasiPaketAlert(data.message || 'Berhasil dibagikan.', 'success');
+            loadPaketDelegations(kode);
+        } else {
+            showDelegasiPaketAlert((data && data.message) ? data.message : 'Gagal membagikan akses.', 'error');
+        }
+    })
+    .catch(() => showDelegasiPaketAlert('Terjadi kesalahan jaringan.', 'error'))
+    .finally(() => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Bagikan'; }
+    });
+}
+
+function removePaketDelegation(uid, name) {
+    const kode = window.currentDelegasiPaketKode;
+    if (!kode || !confirm('Cabut akses kelola dari ' + name + '?')) return;
+
+    const fd = new FormData();
+    fd.append('csrf_token', '<?= generateCSRFToken() ?>');
+
+    fetch('<?= APP_URL ?>/paket/removeDelegation/' + encodeURIComponent(kode) + '/' + encodeURIComponent(uid), {
+        method: 'POST',
+        body: fd
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data && data.success) {
+            showDelegasiPaketAlert(data.message || 'Akses dicabut.', 'success');
+            loadPaketDelegations(kode);
+        } else {
+            showDelegasiPaketAlert((data && data.message) ? data.message : 'Gagal mencabut akses.', 'error');
+        }
+    })
+    .catch(() => showDelegasiPaketAlert('Terjadi kesalahan jaringan.', 'error'));
 }
 
 /**

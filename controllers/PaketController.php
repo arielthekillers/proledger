@@ -76,9 +76,12 @@ class PaketController {
         $role = $_SESSION['admin_role'] ?? 'user';
         $userId = (int)($_SESSION['admin_id'] ?? 0);
 
-        // Validasi kepemilikan paket ATAU akses delegasi group (pinjam perusahaan)
+        // Validasi kepemilikan paket ATAU akses delegasi langsung / via group
         $isOwner = $this->perusahaanModel->isOwnerOrAdmin($paket['perusahaan_id'], $userId, $role);
-        $isDelegated = !$isOwner && !empty($paket['group_id']) && $this->groupModel->isPaketDelegatedToUser((int)$paket['id'], (int)$paket['group_id'], $userId);
+        $isDelegated = !$isOwner && (
+            $this->paketModel->isPaketDirectlyDelegatedToUser((int)$paket['id'], $userId)
+            || (!empty($paket['group_id']) && $this->groupModel->isPaketDelegatedToUser((int)$paket['id'], (int)$paket['group_id'], $userId))
+        );
         if (!$isOwner && !$isDelegated) {
             if ($isAjax) {
                 header('Content-Type: application/json');
@@ -312,6 +315,130 @@ class PaketController {
         exit;
     }
 
+    /**
+     * AJAX JSON: Ambil daftar user delegasi untuk 1 paket kegiatan
+     */
+    public function delegations($idOrKode) {
+        header('Content-Type: application/json');
+        $paket = $this->getAccessiblePaket($idOrKode, true);
+        $role = $_SESSION['admin_role'] ?? 'user';
+        $userId = (int)($_SESSION['admin_id'] ?? 0);
+
+        if (!$this->perusahaanModel->isOwnerOrAdmin($paket['perusahaan_id'], $userId, $role)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Hanya pemilik paket yang dapat mengatur akses kelola.']);
+            exit;
+        }
+
+        $direct = $this->paketModel->getDelegations((int)$paket['id']);
+        $viaGroup = [];
+        if (!empty($paket['group_id'])) {
+            foreach ($this->groupModel->getDelegations((int)$paket['group_id']) as $gd) {
+                $hasAll = ((int)($gd['all_pakets'] ?? 1) === 1);
+                $inList = in_array((int)$paket['id'], $gd['paket_ids'] ?? [], true);
+                if ($hasAll || $inList) {
+                    $viaGroup[] = [
+                        'delegate_user_id' => (int)$gd['delegate_user_id'],
+                        'name'             => $gd['name'],
+                        'email'            => $gd['email'],
+                        'all_pakets'       => $hasAll ? 1 : 0,
+                    ];
+                }
+            }
+        }
+
+        echo json_encode([
+            'success'          => true,
+            'paket'            => [
+                'id'         => (int)$paket['id'],
+                'kode_paket' => $paket['kode_paket'] ?: (string)$paket['id'],
+                'nama_paket' => $paket['nama_paket'],
+                'group_id'   => $paket['group_id'] ? (int)$paket['group_id'] : null,
+            ],
+            'delegations'      => $direct,
+            'group_delegations'=> $viaGroup,
+        ]);
+        exit;
+    }
+
+    /**
+     * AJAX POST: Tambahkan akses kelola langsung ke user lain untuk 1 paket
+     */
+    public function addDelegation($idOrKode) {
+        header('Content-Type: application/json');
+        $paket = $this->getAccessiblePaket($idOrKode, true);
+        $role = $_SESSION['admin_role'] ?? 'user';
+        $userId = (int)($_SESSION['admin_id'] ?? 0);
+
+        if (!$this->perusahaanModel->isOwnerOrAdmin($paket['perusahaan_id'], $userId, $role)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Hanya pemilik paket yang dapat membagikan akses kelola.']);
+            exit;
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Permintaan tidak valid (CSRF).']);
+            exit;
+        }
+
+        $email = trim($_POST['email'] ?? '');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            echo json_encode(['success' => false, 'message' => 'Masukkan alamat email yang valid.']);
+            exit;
+        }
+
+        $db = Database::getInstance()->getConnection();
+        $stmt = $db->prepare("SELECT id, name, email FROM users WHERE email = ? LIMIT 1");
+        $stmt->execute([$email]);
+        $targetUser = $stmt->fetch();
+
+        if (!$targetUser) {
+            echo json_encode(['success' => false, 'message' => 'Pengguna dengan email "' . $email . '" belum terdaftar.']);
+            exit;
+        }
+        if ((int)$targetUser['id'] === $userId) {
+            echo json_encode(['success' => false, 'message' => 'Anda adalah pemilik paket ini sendiri.']);
+            exit;
+        }
+
+        $this->paketModel->addDelegation((int)$paket['id'], $userId, (int)$targetUser['id']);
+        echo json_encode([
+            'success'     => true,
+            'message'     => 'Akses kelola paket berhasil diberikan ke ' . $targetUser['name'] . '.',
+            'delegations' => $this->paketModel->getDelegations((int)$paket['id']),
+        ]);
+        exit;
+    }
+
+    /**
+     * AJAX POST: Cabut akses kelola langsung user dari 1 paket
+     */
+    public function removeDelegation($idOrKode, $targetUserId) {
+        header('Content-Type: application/json');
+        $paket = $this->getAccessiblePaket($idOrKode, true);
+        $role = $_SESSION['admin_role'] ?? 'user';
+        $userId = (int)($_SESSION['admin_id'] ?? 0);
+
+        if (!$this->perusahaanModel->isOwnerOrAdmin($paket['perusahaan_id'], $userId, $role)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Akses ditolak.']);
+            exit;
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Permintaan tidak valid (CSRF).']);
+            exit;
+        }
+
+        $this->paketModel->removeDelegation((int)$paket['id'], (int)$targetUserId);
+        echo json_encode([
+            'success'     => true,
+            'message'     => 'Akses kelola pengguna berhasil dicabut.',
+            'delegations' => $this->paketModel->getDelegations((int)$paket['id']),
+        ]);
+        exit;
+    }
+
     private function prepareDetailData($idOrKode) {
         $paket = $this->getAccessiblePaket($idOrKode);
 
@@ -335,8 +462,7 @@ class PaketController {
         $distribusiList = $this->distribusiModel->getByPaketId($paket['id']);
         $distribusiSummary = $this->distribusiModel->getSummaryByPaketId($paket['id']);
         $allocatedMap = $this->distribusiModel->getAllocatedPerItem($paket['id']);
-        $paketKota = trim($paket['kab_kota'] ?? '');
-        $lokasiList = !empty($paketKota) ? $this->lokasiModel->getAll(null, null, $paketKota) : $this->lokasiModel->getAll();
+        $lokasiList = $this->lokasiModel->getAll();
         $kabupatenList = $this->lokasiModel->getAllKabupaten();
         $dokumenList = $this->dokumenModel->getByPaketId($paket['id']);
 
@@ -2067,6 +2193,9 @@ class PaketController {
      */
     private function canManageSetoranPasal(array $paket, int $userId, string $role): bool {
         if ($this->perusahaanModel->isOwnerOrAdmin($paket['perusahaan_id'], $userId, $role)) {
+            return true;
+        }
+        if ($this->paketModel->isPaketDirectlyDelegatedToUser((int)$paket['id'], $userId)) {
             return true;
         }
         if (!empty($paket['group_id']) && $this->groupModel->isPaketDelegatedToUser((int)$paket['id'], (int)$paket['group_id'], $userId)) {
