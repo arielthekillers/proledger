@@ -37,10 +37,24 @@ class DashboardController {
         $activeCompany   = getActivePerusahaan();
         $activeCompanyId = $activeCompany ? (int)$activeCompany['id'] : null;
 
-        // 2. Seluruh paket untuk perusahaan aktif + metrik akurat
-        $allPaket = !empty($activeCompanyId)
+        // 2. Seluruh paket untuk perusahaan aktif + paket delegasi (dikelola) + metrik akurat
+        $ownPaket = !empty($activeCompanyId)
             ? $this->paketModel->getAll(['perusahaan_id' => $activeCompanyId])
             : [];
+        $delegatedPaket = $this->paketModel->getAll(['delegated_user_id' => $userId]);
+
+        $paketById = [];
+        foreach ($ownPaket as $p) {
+            $paketById[(int)$p['id']] = $p;
+        }
+        foreach ($delegatedPaket as $dp) {
+            $pid = (int)$dp['id'];
+            if (!isset($paketById[$pid])) {
+                $paketById[$pid] = $dp;
+            }
+        }
+        $allPaket = array_values($paketById);
+        usort($allPaket, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
 
         $stats = PaketGroup::computeStatsFromList($allPaket);
         $stats['total_perusahaan'] = count($userCompanies);

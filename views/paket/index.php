@@ -618,11 +618,19 @@
                     <th class="py-2.5 px-2 text-center w-14">Order</th>
                     <th class="py-2.5 px-2 text-center w-14">Dok</th>
                     <th class="py-2.5 px-2 text-center w-14">BAST</th>
+                    <th class="py-2.5 px-3 text-center">Pembayaran</th>
                     <th class="py-2.5 px-3 text-right w-16">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                <?php $dNo = 1; foreach ($delegatedPakets as $dp):
+                <?php
+                $dNo = 1;
+                $dSumKontrak = 0;
+                $dSumDpp = 0;
+                $dSumBersih = 0;
+                $dSumBelanja = 0;
+                $dSumProfit = 0;
+                foreach ($delegatedPakets as $dp):
                     $dItemTot = (float)($dp['total_item_harga'] ?? 0);
                     $dEffPagu = ($dItemTot > 0) ? $dItemTot : (float)$dp['pagu'];
                     $dHasNego = (!empty($dp['pagu_nego']) && (float)$dp['pagu_nego'] > 0);
@@ -635,8 +643,15 @@
                     $dBersih = $dDpp - $dTotPasal;
                     $dBelanja = (float)($dp['total_belanja'] ?? 0);
                     $dProfit = $dBersih - $dBelanja;
+                    $dSumKontrak += $dAcuan;
+                    $dSumDpp += $dDpp;
+                    $dSumBersih += $dBersih;
+                    $dSumBelanja += $dBelanja;
+                    $dSumProfit += $dProfit;
                     $dKode = $dp['kode_paket'] ?: $dp['id'];
                     $dNamaJs = htmlspecialchars(addslashes($dp['nama_paket']));
+                    $dRawSt = strtolower($dp['status'] ?? 'proses');
+                    $dNormStatus = ($dRawSt === 'cair') ? 'selesai' : $dRawSt;
                 ?>
                     <tr class="hover:bg-amber-50/20 transition-colors">
                         <td class="py-2.5 px-3 text-center text-slate-400 font-mono text-[11px]"><?= $dNo++ ?></td>
@@ -653,6 +668,14 @@
                                 <?php if (!empty($dp['nama_group'])): ?>
                                     <span class="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold"><?= htmlspecialchars($dp['nama_group']) ?></span>
                                 <?php endif; ?>
+                                <?php if (!empty($dp['tags'])):
+                                    foreach (array_map('trim', explode(',', $dp['tags'])) as $dTag):
+                                        if ($dTag === '') continue;
+                                ?>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 font-medium text-[9px] border border-slate-200/60">
+                                        #<?= htmlspecialchars($dTag) ?>
+                                    </span>
+                                <?php endforeach; endif; ?>
                             </div>
                         </td>
                         <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap"><?= formatRupiah($dAcuan) ?></td>
@@ -688,6 +711,23 @@
                                 <?= renderCircularProgress($dp['bast_done'] ?? 0, $dp['total_bast'] ?? 0, 'bast') ?>
                             </button>
                         </td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            <?php if ($role === 'admin' || $role === 'user'): ?>
+                                <button type="button"
+                                        onclick='openStatusPencairanModal(<?= json_encode([
+                                            "id" => $dp["id"],
+                                            "kode_paket" => $dp["kode_paket"],
+                                            "nama_paket" => $dp["nama_paket"],
+                                            "status" => ucfirst($dNormStatus)
+                                        ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'
+                                        class="inline-flex items-center hover:scale-105 transition-transform cursor-pointer"
+                                        title="Klik untuk ubah status pencairan">
+                                    <?= getStatusBadge($dp['status'] ?? 'Proses') ?>
+                                </button>
+                            <?php else: ?>
+                                <?= getStatusBadge($dp['status'] ?? 'Proses') ?>
+                            <?php endif; ?>
+                        </td>
                         <td class="py-2.5 px-3 text-right whitespace-nowrap">
                             <button type="button" onclick="openPaketModalTab('<?= $dKode ?>', 'info', '<?= $dNamaJs ?>')"
                                     class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
@@ -697,6 +737,43 @@
                     </tr>
                 <?php endforeach; ?>
             </tbody>
+            <?php
+            $dSumProfitPct = ($dSumKontrak > 0) ? round(($dSumProfit / $dSumKontrak) * 100, 1) : 0;
+            $isDSumLoss = ($dSumProfit < 0);
+            ?>
+            <tfoot class="bg-slate-50/95 font-bold text-slate-800 border-t-2 border-slate-200 text-xs">
+                <tr>
+                    <td colspan="2" class="py-3 px-3 align-top">
+                        <span class="text-slate-500 font-semibold uppercase text-[10px] tracking-wider">Overall Total</span>
+                        <span class="ml-1.5 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
+                            <?= count($delegatedPakets) ?> Paket
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 align-top text-right whitespace-nowrap font-mono text-slate-900">
+                        <?= formatRupiah($dSumKontrak) ?>
+                    </td>
+                    <td class="py-3 px-3 align-top text-right whitespace-nowrap font-mono text-slate-700">
+                        <?= formatRupiah($dSumDpp) ?>
+                    </td>
+                    <td class="py-3 px-3 align-top text-right whitespace-nowrap font-mono text-emerald-700">
+                        <?= formatRupiah($dSumBersih) ?>
+                    </td>
+                    <td class="py-3 px-3 align-top text-right whitespace-nowrap font-mono text-slate-700">
+                        <?= formatRupiah($dSumBelanja) ?>
+                    </td>
+                    <td class="py-3 px-3 align-top text-right whitespace-nowrap">
+                        <div class="font-mono font-extrabold <?= $isDSumLoss ? 'text-rose-600' : 'text-emerald-700' ?>">
+                            <?= formatRupiah($dSumProfit) ?>
+                        </div>
+                        <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold font-mono border mt-0.5 <?= $isDSumLoss ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200/80' ?>">
+                            <?= ($dSumProfitPct > 0 ? '+' : '') . $dSumProfitPct ?>%
+                        </span>
+                    </td>
+                    <td colspan="6" class="py-3 px-3 align-top text-right text-[11px] font-normal text-slate-400">
+                        -
+                    </td>
+                </tr>
+            </tfoot>
         </table>
     </div>
 </div>
