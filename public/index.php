@@ -68,8 +68,8 @@ if (empty($url[0])) {
     $params = array_slice($url, 2);
 }
 
-// Authentication Check (AuthController & public MonitoringController do not require login)
-if (!in_array($controllerName, ['AuthController', 'MonitoringController'], true)) {
+// Authentication Check (AuthController, public MonitoringController & SyncController API handle their own auth)
+if (!in_array($controllerName, ['AuthController', 'MonitoringController', 'SyncController'], true)) {
     if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
         header('Location: ' . APP_URL . '/login');
         exit;
