@@ -1,86 +1,128 @@
-# PaketFlow 📦🚀
-**Sistem Terintegrasi Manajemen Paket Kegiatan, Pengadaan, Logistik Distribusi & BAST**
+<div align="center">
+  <img src="public/favicon.svg" alt="SimPaket Logo" width="64" height="64" />
+  <h1>SimPaket</h1>
+  <p>
+    <strong>Sistem Manajemen Paket Kegiatan, Pengadaan, Distribusi &amp; BAST</strong>
+  </p>
 
-**PaketFlow** adalah platform web modern, ringan, dan aman untuk mengelola siklus hidup paket pekerjaan pengadaan barang/jasa secara menyeluruh. Dari kontrak kerja (SPK), simulasi potongan pajak (DPP -11% PPN, Pasal & Fee), spesifikasi item, alokasi distribusi barang ke sekolah/instansi penerima, hingga pencetakan Berita Acara Serah Terima (BAST) otomatis.
+  <p>
+    <img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.2+" />
+    <img src="https://img.shields.io/badge/MySQL-8.0%20%2F%20MariaDB%2011-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL / MariaDB" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-v3-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+    <img src="https://img.shields.io/badge/Docker-Coolify_Ready-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Ready" />
+  </p>
 
----
-
-## ✨ Fitur Unggulan
-
-### 1. 💼 Manajemen Paket Pekerjaan
-- **Kontrak & Anggaran**: Pengelolaan nomor SP/SPK, Pagu awal, DPP (-11% PPN), dan kalkulasi otomatis potongan pasal (13%) & fee admin (2%).
-- **Multi Perusahaan & Branding**: Pengaturan logo, stempel, dan kop surat resmi per perusahaan pelaksana.
-- **Grouping Program**: Pengelompokan paket berdasarkan dinas atau program (misal: Dinas Pendidikan, Dinas Kesehatan).
-- **Status Tracking**: Filter status interaktif (*Semua, Proses, Cair, Belum*) dengan hitungan langsung.
-
-### 2. 📋 Item & Spesifikasi Pengadaan
-- **Katalog Spesifikasi**: Input rincian nama item, spesifikasi teknis, volume, harga satuan, dan total pagu item.
-- **Perhitungan Alokasi Dinamis**: Sistem otomatis menghitung kuota teralokasi dan sisa unit barang yang belum didistribusikan.
-
-### 3. 🚚 Logistik & Alokasi Distribusi
-- **Alokasi Cepat**: Alokasikan unit barang langsung dari daftar spesifikasi ke lokasi tujuan penerima tanpa pusing memilih ulang item.
-- **Master Tujuan Global**: Terhubung dengan master wilayah kabupaten/kota, sekolah, dan instansi dinas dengan opsi penambahan instansi cepat.
-- **Tracking Logistik 3-Tahap**:
-  - **Rute Pengiriman**: Status pengiriman (Langsung ke Lokasi / Ke Rumah/Kantor).
-  - **Status Pemesanan**: Pelacakan status order barang.
-  - **Status Penerimaan**: Konfirmasi fisik penerimaan barang di titik tujuan.
-- **Export CSV**: Unduh rekapitulasi data distribusi lengkap siap pakai di Excel.
-
-### 4. 📄 Dokumen & BAST Otomatis
-- **Cetak BAST Satuan**: Format resmi Berita Acara Serah Terima lengkap dengan nomor kontrak, tanggal, data PIC penerima, kop surat perusahaan, dan tanda tangan.
-- **Cetak BAST Massal**: Cetak seluruh BAST untuk semua titik distribusi dalam 1 dokumen PDF multi-halaman dengan pemisahan halaman otomatis (A4).
-- **Arsip Dokumen**: Upload dan kelola berkas lampiran (PDF/gambar) dengan proteksi folder upload.
+  <p>
+    <a href="#tampilan-aplikasi">Tampilan</a> &bull;
+    <a href="#fitur-utama">Fitur</a> &bull;
+    <a href="#instalasi-cepat">Instalasi</a> &bull;
+    <a href="#sync-database-online--lokal">Sync DB</a> &bull;
+    <a href="#deployment">Deploy</a>
+  </p>
+</div>
 
 ---
 
-## 🛠️ Arsitektur & Teknologi
-- **Backend**: Native PHP 8.2+ (MVC Router Ringan & Cepat)
-- **Database**: MariaDB 11 / MySQL 8.0 (PDO Singleton, Prepared Statements, Cascade Deletion)
-- **Styling**: Tailwind CSS v3 (Terkolpilasi Offline di `public/css/app.min.css`)
-- **Icons**: Ionicons 7
-- **Deployment**: Dockerfile & `docker-compose.yml` siap rilis di **Coolify**, VPS, atau Docker Host.
+**SimPaket** adalah aplikasi web ringan berbasis Native PHP MVC untuk mengelola siklus pengadaan barang/jasa secara terpusat — mulai dari kontrak &amp; perhitungan pajak (DPP, PPh/Pasal, Fee Admin), spesifikasi item, pemesanan toko, distribusi per tujuan, hingga BAST dan kolaborasi lintas perusahaan.
 
 ---
 
-## 🚀 Panduan Instalasi Cepat (Lokal)
+## Tampilan Aplikasi
 
-1. **Clone Repository**:
-   ```bash
-   git clone https://github.com/arielthekillers/proledger.git paketflow
-   cd paketflow
-   ```
+> Letakkan file screenshot di folder `docs/screenshots/` untuk menampilkannya di sini.
 
-2. **Setup Environment**:
-   Salin file `.env.example` menjadi `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   Sesuaikan konfigurasi database `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
-
-3. **Import Database**:
-   Import file skema bersih ke MySQL Anda:
-   ```bash
-   mysql -u root -p paketflow < database/proledger_production.sql
-   ```
-
-4. **Jalankan Server**:
-   ```bash
-   php -S localhost:8000 -t public
-   ```
-   Buka di browser: `http://localhost:8000`
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard Keuangan" width="100%" /><br />
+      <sub><strong>Dashboard Keuangan &amp; Grafik</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/paket-kegiatan.png" alt="Daftar Paket Kegiatan" width="100%" /><br />
+      <sub><strong>Daftar Paket &amp; Live Progress Ring</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/order-distribusi.png" alt="Popup Order & Distribusi" width="100%" /><br />
+      <sub><strong>Popup Order &amp; Analisa Distribusi Per Tujuan</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/kolaborasi-tujuan.png" alt="Kolaborasi & Cetak Label" width="100%" /><br />
+      <sub><strong>Kolaborasi Lintas Perusahaan &amp; Label A6</strong></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 🐳 Deployment di Coolify
-1. Buat **New Resource** → **Application** → Hubungkan repo ini.
-2. Coolify akan otomatis mendeteksi `Dockerfile`.
-3. Set volume persisten:
+## Fitur Utama
+
+| Modul | Ringkasan |
+| :--- | :--- |
+| **Paket Kegiatan** | Kelola nilai kontrak, pagu nego, DPP (-11%), skema potongan pasal &amp; admin, tag, serta live progress ring (`Order`, `Dist`, `Dok`, `BAST`). |
+| **Item &amp; Pemesanan** | Katalog spesifikasi teknis, batas limit belanja otomatis per item, multi-ongkir, pengelompokan order per tujuan, dan rute pengiriman (`Rumah / Gudang / Tujuan`). |
+| **Distribusi &amp; BAST** | Analisa distribusi per tujuan, pelacakan status tiba, upload dokumentasi foto, serta cetak BAST satuan/massal &amp; label pengiriman A6. |
+| **Group &amp; Delegasi** | Pengelompokan paket per program/dinas dan pembagian akses kelola spesifik per paket maupun per group. |
+| **Kolaborasi &amp; Monitoring** | Konsolidasi paket lintas perusahaan dalam satu ruang kerja, analisa pengiriman gabungan per sekolah/lokasi, dan halaman monitoring publik. |
+| **Multi-Perusahaan** | Dukungan multi-perusahaan lengkap dengan logo, kop surat, stempel, dan tanda tangan digital per entitas. |
+
+---
+
+## Tech Stack
+
+- **Backend**: Native PHP 8.2+ (MVC ringan, PDO Prepared Statements)
+- **Database**: MySQL 8.0 / MariaDB 11
+- **Frontend**: Tailwind CSS v3 (`public/css/app.min.css`), Chart.js, Ionicons 7
+- **Infra**: Docker &amp; Docker Compose (siap deploy di Coolify)
+
+---
+
+## Instalasi Cepat
+
+```bash
+# 1. Clone repository
+git clone https://github.com/arielthekillers/proledger.git simpaket
+cd simpaket
+
+# 2. Konfigurasi environment
+cp .env.example .env
+# Sesuaikan DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+
+# 3. Import skema database
+mysql -u root -p proledger < database/proledger_production.sql
+
+# 4. Jalankan local server
+php -S localhost:8000 -t public
+```
+
+Buka `http://localhost:8000` di browser.
+
+---
+
+## Sync Database Online &rarr; Lokal
+
+Untuk menyamakan database lokal dengan server produksi tanpa ekspor/impor manual:
+
+1. Pastikan `SYNC_API_URL` di `.env` mengarah ke server online (dan opsional `SYNC_API_KEY`).
+2. Jalankan local server, lalu buka `http://localhost:8000/sync_from_online.php`.
+3. Klik **Sync Database Sekarang**.
+
+---
+
+## Deployment
+
+Siap dijalankan dengan Docker / **Coolify**:
+
+1. Hubungkan repository ini sebagai **Application** baru (otomatis mendeteksi `Dockerfile`).
+2. Tambahkan volume persisten:
    ```text
-   paketflow_uploads:/var/www/html/public/uploads
+   simpaket_uploads:/var/www/html/public/uploads
    ```
-4. Tambahkan Environment Variables dari `.env.example`.
-5. Klik **Deploy**!
+3. Isi Environment Variables sesuai `.env.example`, lalu **Deploy**.
 
 ---
 
-&copy; 2026 **PaketFlow** by [Sintesa Corp](https://sintesacorp.id).
+<div align="center">
+  <sub>&copy; 2026 <strong>SimPaket</strong> by <a href="https://sintesacorp.id">Sintesa Corp</a></sub>
+</div>
