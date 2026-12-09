@@ -301,9 +301,15 @@ sort($kotaList);
                             $badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold';
                         } elseif ($sDist === 'Tiba di Gudang') {
                             $badgeClass = 'bg-blue-50 text-blue-700 border-blue-200 font-bold';
-                        } elseif ($sDist === 'Tiba di Rumah' || stripos($sDist, 'rumah') !== false || stripos($sDist, 'kantor') !== false) {
+                        } elseif ($sDist === 'Tiba di Rumah' || (stripos($sDist, 'tiba') !== false && (stripos($sDist, 'rumah') !== false || stripos($sDist, 'kantor') !== false))) {
                             $sDist = 'Tiba di Rumah';
                             $badgeClass = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
+                        } elseif ($sDist === 'Dikirim ke Tujuan') {
+                            $badgeClass = 'bg-violet-50 text-violet-700 border-violet-200 font-semibold';
+                        } elseif ($sDist === 'Dikirim ke Gudang') {
+                            $badgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold';
+                        } elseif ($sDist === 'Dikirim ke Rumah') {
+                            $badgeClass = 'bg-sky-50 text-sky-700 border-sky-200 font-semibold';
                         } else {
                             $badgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
                         }

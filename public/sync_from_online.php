@@ -135,6 +135,11 @@ function runLocalDbSync(string $syncUrl, string $syncKey, string $adminEmail, st
     }
 
     try {
+        $supportedCollations = [];
+        foreach ($localPdo->query("SHOW COLLATION")->fetchAll(PDO::FETCH_ASSOC) as $colRow) {
+            $supportedCollations[strtolower($colRow['Collation'])] = true;
+        }
+
         $localPdo->exec("SET FOREIGN_KEY_CHECKS = 0");
         $localPdo->exec("SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'");
 
@@ -155,6 +160,11 @@ function runLocalDbSync(string $syncUrl, string $syncKey, string $adminEmail, st
             $columns = $tbl['columns'] ?? [];
             $rows = $tbl['rows'] ?? [];
             if ($createSql === '') continue;
+
+            // Ganti collation dari MariaDB/MySQL versi baru (mis. utf8mb4_uca1400_ai_ci) jika tidak dikenali DB lokal
+            $createSql = preg_replace_callback('/\b(utf8mb4_[a-z0-9_]+)\b/i', function ($m) use ($supportedCollations) {
+                return isset($supportedCollations[strtolower($m[1])]) ? $m[1] : 'utf8mb4_unicode_ci';
+            }, $createSql);
 
             $localPdo->exec("DROP TABLE IF EXISTS `{$table}`");
             $localPdo->exec($createSql);

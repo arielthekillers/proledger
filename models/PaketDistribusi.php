@@ -190,6 +190,34 @@ class PaketDistribusi {
             $noResi = !empty($data['no_resi']) ? trim($data['no_resi']) : null;
             $link = !empty($data['link_pembelian']) ? trim($data['link_pembelian']) : null;
             $tanggalPesan = !empty($data['tanggal_pesan']) ? $data['tanggal_pesan'] : date('Y-m-d');
+            $tujuanPengiriman = trim((string)($data['tujuan_pengiriman'] ?? ''));
+
+            $allowedDist = [
+                'Dikirim ke Rumah',
+                'Dikirim ke Gudang',
+                'Dikirim ke Tujuan',
+                'Tiba di Rumah',
+                'Tiba di Gudang',
+                'Tiba di Tujuan',
+            ];
+            $updateDistClause = '';
+            $params = [
+                $namaBarang,
+                $hargaSatuan,
+                $ongkosKirim,
+                $ekspedisi,
+                $noResi,
+                $link,
+                $tanggalPesan,
+            ];
+
+            if ($tujuanPengiriman === '__CLEAR__') {
+                $updateDistClause = ', status_distribusi = NULL';
+            } elseif (in_array($tujuanPengiriman, $allowedDist, true)) {
+                $updateDistClause = ', status_distribusi = ?';
+                $params[] = $tujuanPengiriman;
+            }
+            $params[] = (int)$id;
 
             $stmt = $this->db->prepare("
                 UPDATE paket_distribusi SET
@@ -200,20 +228,11 @@ class PaketDistribusi {
                     ekspedisi = ?,
                     no_resi = ?,
                     link_pembelian = ?,
-                    tanggal_pesan = COALESCE(tanggal_pesan, ?),
+                    tanggal_pesan = COALESCE(tanggal_pesan, ?){$updateDistClause},
                     updated_at = NOW()
                 WHERE id = ?
             ");
-            return $stmt->execute([
-                $namaBarang,
-                $hargaSatuan,
-                $ongkosKirim,
-                $ekspedisi,
-                $noResi,
-                $link,
-                $tanggalPesan,
-                (int)$id
-            ]);
+            return $stmt->execute($params);
         }
     }
 

@@ -1435,6 +1435,7 @@ class PaketController {
         $statusBarang = trim($_POST['status_barang'] ?? 'Belum Dipesan');
         $data = [
             'status_barang' => $statusBarang,
+            'tujuan_pengiriman' => trim($_POST['tujuan_pengiriman'] ?? ''),
             'nama_barang' => trim($_POST['nama_barang'] ?? ''),
             'harga_satuan' => isset($_POST['harga_satuan']) && $_POST['harga_satuan'] !== '' ? parseRupiah($_POST['harga_satuan']) : null,
             'ongkos_kirim' => isset($_POST['ongkos_kirim']) && $_POST['ongkos_kirim'] !== '' ? parseRupiah($_POST['ongkos_kirim']) : null,

@@ -1921,6 +1921,19 @@
 
             <div id="sectionNativeDetailPesanan" class="space-y-3 pt-2 border-t border-slate-100 hidden">
                 <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pengiriman</label>
+                    <select name="tujuan_pengiriman" id="nativeStatusBarangTujuan"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-semibold text-slate-700">
+                        <option value="__CLEAR__">Belum Dikirim</option>
+                        <option value="Dikirim ke Rumah">Dikirim ke Rumah (Transit)</option>
+                        <option value="Dikirim ke Gudang">Dikirim ke Gudang</option>
+                        <option value="Dikirim ke Tujuan">Dikirim ke Tujuan</option>
+                        <option value="Tiba di Rumah" class="hidden" disabled>Tiba di Rumah (Sudah Tiba)</option>
+                        <option value="Tiba di Gudang" class="hidden" disabled>Tiba di Gudang (Sudah Tiba)</option>
+                        <option value="Tiba di Tujuan" class="hidden" disabled>Tiba di Tujuan (Sudah Tiba)</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang Dibeli / Toko</label>
                     <input type="text" name="nama_barang" id="nativeStatusBarangNama" placeholder="Contoh: Asus Official Store / Tokopedia"
                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-semibold">
@@ -2173,10 +2186,12 @@ function openPaketModalTab(idOrKode, module, namaPaket) {
     openPaketNativeModal(idOrKode, module, namaPaket);
 }
 
-function openPaketNativeModal(idOrKode, module, namaPaket) {
+function openPaketNativeModal(idOrKode, module, namaPaket, options = {}) {
     closeActionMenu();
     currentOpenKode = idOrKode;
     currentOpenModule = module || 'info';
+    const preserveScroll = Boolean(options && options.preserveScroll);
+    const savedScrollTop = (options && typeof options.scrollTop === 'number') ? options.scrollTop : 0;
 
     const tabConfig = {
         'info': { name: 'Informasi & Finansial', icon: 'information-circle-outline', bg: 'bg-blue-50 text-blue-600' },
@@ -2204,10 +2219,10 @@ function openPaketNativeModal(idOrKode, module, namaPaket) {
     if (iconWrap) iconWrap.className = 'w-8 h-8 rounded-xl flex items-center justify-center text-lg shrink-0 ' + cfg.bg;
 
     const headerActionEl = document.getElementById('modalModuleHeaderAction');
-    if (headerActionEl) headerActionEl.innerHTML = '';
+    if (headerActionEl && !preserveScroll) headerActionEl.innerHTML = '';
 
-    // Show clean skeleton loader
-    if (bodyEl) {
+    // Show clean skeleton loader only on initial open
+    if (bodyEl && !preserveScroll) {
         bodyEl.innerHTML = `
             <div class="animate-pulse space-y-4 py-2">
                 <div class="h-44 bg-slate-200/80 rounded-xl"></div>
@@ -2215,8 +2230,10 @@ function openPaketNativeModal(idOrKode, module, namaPaket) {
         `;
     }
 
-    // Open modal immediately
-    window.ProModal.open('modalModuleDynamic');
+    // Open modal immediately if not already refreshing in-place
+    if (!preserveScroll) {
+        window.ProModal.open('modalModuleDynamic');
+    }
 
     // Fetch pure HTML fragment via AJAX
     fetch('<?= APP_URL ?>/paket/modalView/' + encodeURIComponent(idOrKode) + '/' + encodeURIComponent(module))
@@ -2242,6 +2259,13 @@ function openPaketNativeModal(idOrKode, module, namaPaket) {
                     newScript.text = oldScript.innerHTML;
                     oldScript.parentNode.replaceChild(newScript, oldScript);
                 });
+
+                if (preserveScroll) {
+                    bodyEl.scrollTop = savedScrollTop;
+                    requestAnimationFrame(() => {
+                        bodyEl.scrollTop = savedScrollTop;
+                    });
+                }
             }
         })
         .catch(err => {
@@ -2306,7 +2330,12 @@ document.addEventListener('promodal:close', function (e) {
 function refreshCurrentNativeModal() {
     if (currentOpenKode && currentOpenModule) {
         const sub = document.getElementById('modalModuleSubtitle')?.textContent || '';
-        openPaketNativeModal(currentOpenKode, currentOpenModule, sub);
+        const bodyEl = document.getElementById('modalModuleBody');
+        const savedScrollTop = bodyEl ? bodyEl.scrollTop : 0;
+        openPaketNativeModal(currentOpenKode, currentOpenModule, sub, {
+            preserveScroll: true,
+            scrollTop: savedScrollTop
+        });
         syncPaketRowProgress(currentOpenKode);
     }
 }
@@ -2561,6 +2590,21 @@ function openNativeUpdateStatusBarangModal(dist) {
     document.getElementById('nativeStatusBarangHarga').value = dist.harga_satuan ? new Intl.NumberFormat('id-ID').format(dist.harga_satuan) : '';
     const ongkirEl = document.getElementById('nativeStatusBarangOngkir');
     if (ongkirEl) ongkirEl.value = dist.ongkos_kirim ? new Intl.NumberFormat('id-ID').format(dist.ongkos_kirim) : '';
+
+    const tujuanEl = document.getElementById('nativeStatusBarangTujuan');
+    if (tujuanEl) {
+        const sDist = (dist.status_distribusi || '').trim();
+        tujuanEl.querySelectorAll('option[value^="Tiba di "]').forEach(opt => {
+            const match = (opt.value === sDist);
+            opt.classList.toggle('hidden', !match);
+            opt.disabled = !match;
+        });
+        if (['Dikirim ke Rumah', 'Dikirim ke Gudang', 'Dikirim ke Tujuan', 'Tiba di Rumah', 'Tiba di Gudang', 'Tiba di Tujuan'].includes(sDist)) {
+            tujuanEl.value = sDist;
+        } else {
+            tujuanEl.value = '__CLEAR__';
+        }
+    }
 
     toggleNativeStatusBarangInputs();
     window.ProModal.open('modalNativeStatusBarang');
