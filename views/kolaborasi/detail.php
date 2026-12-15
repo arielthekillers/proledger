@@ -73,45 +73,85 @@ $renderTableRing = function (int $pct, string $strokeHex, string $textClass) {
         </button>
     </div>
 
-    <div class="flex items-center gap-2 flex-wrap">
-        <?php if (!empty($kolab['share_enabled'])): ?>
-            <button type="button" onclick="copyText('<?= htmlspecialchars($shareUrl) ?>', 'Link monitoring disalin!')"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
-                <ion-icon name="link-outline" class="text-sm"></ion-icon>
-                <span>Share Link</span>
-            </button>
-            <a href="<?= htmlspecialchars($shareUrl) ?>" target="_blank"
-               class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold transition-colors"
-               title="Buka tampilan monitoring publik">
-                <ion-icon name="open-outline" class="text-sm"></ion-icon>
-            </a>
-        <?php endif; ?>
-
-        <a href="<?= APP_URL ?>/kolaborasi/distribusi/<?= (int)$kolab['id'] ?>"
-           class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition-colors">
-            <ion-icon name="navigate-outline" class="text-sm"></ion-icon>
-            <span>Analisa Per Tujuan</span>
-        </a>
-
-        <button type="button" data-modal-open="modalKolabAnggotaGroup"
-                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer">
-            <ion-icon name="git-network-outline" class="text-sm"></ion-icon>
-            <span>Anggota & Share Group (<?= count($linkedGroups) ?>)</span>
+    <div class="relative" id="kolabNavWrap">
+        <button type="button" onclick="toggleKolabNavMenu(event)"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                title="Menu Navigasi &amp; Pengelolaan Kolaborasi">
+            <ion-icon name="ellipsis-vertical" class="text-base text-slate-600"></ion-icon>
+            <span>Menu</span>
         </button>
 
-        <?php if ($isOwner): ?>
-            <a href="<?= APP_URL ?>/kolaborasi/laporan/<?= (int)$kolab['id'] ?>"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold transition-colors">
-                <ion-icon name="document-text-outline" class="text-sm"></ion-icon>
-                <span>Laporan Keuangan</span>
-            </a>
-            <button type="button" data-modal-open="modalEditKolab"
-                    class="p-1.5 bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-600 border border-slate-200 rounded-xl transition-colors cursor-pointer"
-                    title="Pengaturan Kolaborasi">
-                <ion-icon name="settings-outline" class="text-base"></ion-icon>
-            </button>
-        <?php endif; ?>
+        <div id="kolabNavDropdown"
+             class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-1.5 z-40 text-xs divide-y divide-slate-100">
+            <div class="py-1">
+                <div class="px-3.5 py-1 text-[9px] uppercase tracking-wider font-bold text-slate-400">Navigasi &amp; Monitoring</div>
+                <a href="<?= APP_URL ?>/kolaborasi/distribusi/<?= (int)$kolab['id'] ?>"
+                   class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
+                    <ion-icon name="navigate-outline" class="text-sm text-indigo-600"></ion-icon>
+                    <span class="font-medium">Analisa Per Tujuan</span>
+                </a>
+                <a href="<?= APP_URL ?>/kolaborasi/kelengkapanDokumen/<?= (int)$kolab['id'] ?>" target="_blank" onclick="closeKolabNavMenu()"
+                   class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors">
+                    <ion-icon name="clipboard-outline" class="text-sm text-rose-600"></ion-icon>
+                    <span class="font-medium">Analisa Kelengkapan Dokumen</span>
+                </a>
+                <?php if (!empty($kolab['share_enabled'])): ?>
+                    <button type="button"
+                            onclick="copyText('<?= htmlspecialchars($shareUrl) ?>', 'Link monitoring disalin!'); closeKolabNavMenu();"
+                            class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer">
+                        <ion-icon name="link-outline" class="text-sm text-emerald-600"></ion-icon>
+                        <span class="font-medium">Share Link Monitoring</span>
+                    </button>
+                    <a href="<?= htmlspecialchars($shareUrl) ?>" target="_blank" onclick="closeKolabNavMenu()"
+                       class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 transition-colors">
+                        <ion-icon name="open-outline" class="text-sm text-slate-500"></ion-icon>
+                        <span class="font-medium">Buka Monitoring Publik</span>
+                    </a>
+                <?php endif; ?>
+            </div>
+
+            <div class="py-1">
+                <div class="px-3.5 py-1 text-[9px] uppercase tracking-wider font-bold text-slate-400">Pengelolaan</div>
+                <button type="button" data-modal-open="modalKolabAnggotaGroup" onclick="closeKolabNavMenu()"
+                        class="w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer">
+                    <span class="inline-flex items-center gap-2.5 font-medium">
+                        <ion-icon name="git-network-outline" class="text-sm text-blue-600"></ion-icon>
+                        <span>Anggota &amp; Share Group</span>
+                    </span>
+                    <span class="px-1.5 py-0.2 rounded-md bg-blue-100 text-blue-700 text-[10px] font-bold"><?= count($linkedGroups) ?></span>
+                </button>
+                <?php if ($isOwner): ?>
+                    <a href="<?= APP_URL ?>/kolaborasi/laporan/<?= (int)$kolab['id'] ?>"
+                       class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-amber-50 hover:text-amber-800 transition-colors">
+                        <ion-icon name="document-text-outline" class="text-sm text-amber-600"></ion-icon>
+                        <span class="font-medium">Laporan Keuangan</span>
+                    </a>
+                    <button type="button" data-modal-open="modalEditKolab" onclick="closeKolabNavMenu()"
+                            class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition-colors cursor-pointer">
+                        <ion-icon name="settings-outline" class="text-sm text-slate-500"></ion-icon>
+                        <span class="font-medium">Pengaturan Kolaborasi</span>
+                    </button>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
+    <script>
+    function toggleKolabNavMenu(e) {
+        if (e) e.stopPropagation();
+        const dd = document.getElementById('kolabNavDropdown');
+        if (dd) dd.classList.toggle('hidden');
+    }
+    function closeKolabNavMenu() {
+        const dd = document.getElementById('kolabNavDropdown');
+        if (dd) dd.classList.add('hidden');
+    }
+    document.addEventListener('click', function (e) {
+        const wrap = document.getElementById('kolabNavWrap');
+        if (wrap && !wrap.contains(e.target)) {
+            closeKolabNavMenu();
+        }
+    });
+    </script>
 </div>
 
 <!-- ========================================== -->

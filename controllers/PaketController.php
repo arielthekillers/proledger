@@ -1800,14 +1800,25 @@ class PaketController {
      * Upload dan simpan dokumen baru (BAST, Kontrak, dll.)
      */
     public function storeDokumen($idOrKode) {
-        $paket = $this->getAccessiblePaket($idOrKode);
+        $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
+        $paket = $this->getAccessiblePaket($idOrKode, $isAjax);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'message' => 'Metode tidak valid.']);
+                exit;
+            }
             redirect('/paket/detail/' . ($paket['kode_paket'] ?: $paket['id']) . '?tab=dokumen#dokumen');
             return;
         }
 
         if (!isset($_FILES['file_dokumen']) || $_FILES['file_dokumen']['error'] !== UPLOAD_ERR_OK) {
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'message' => 'Silakan pilih berkas dokumen yang valid untuk diupload.']);
+                exit;
+            }
             flash('error', 'Silakan pilih berkas dokumen yang valid untuk diupload.');
             redirect('/paket/detail/' . ($paket['kode_paket'] ?: $paket['id']) . '?tab=dokumen#dokumen');
             return;
@@ -1827,6 +1838,11 @@ class PaketController {
         $uploadResult = Uploader::uploadFile($_FILES['file_dokumen'], 'dokumen', ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'jpg', 'jpeg', 'png', 'webp', 'zip', 'rar'], 25, true);
 
         if (!$uploadResult['success']) {
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'message' => $uploadResult['message']]);
+                exit;
+            }
             flash('error', $uploadResult['message']);
             redirect('/paket/detail/' . ($paket['kode_paket'] ?: $paket['id']) . '?tab=dokumen#dokumen');
             return;
@@ -1846,10 +1862,20 @@ class PaketController {
                 'uploaded_by'     => $_SESSION['admin_id'] ?? null
             ]);
 
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => true, 'message' => 'Dokumen ' . $namaDokumen . ' berhasil diupload!']);
+                exit;
+            }
             flash('success', 'Dokumen ' . htmlspecialchars($namaDokumen) . ' berhasil diupload!');
         } catch (Exception $e) {
             // Rollback uploaded file if DB insert fails
             Uploader::deleteFile($uploadResult['file_path']);
+            if ($isAjax) {
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'message' => 'Gagal menyimpan dokumen: ' . $e->getMessage()]);
+                exit;
+            }
             flash('error', 'Gagal menyimpan dokumen: ' . $e->getMessage());
         }
 
@@ -2131,6 +2157,25 @@ class PaketController {
         }
         unset($p);
 
+        // Ambil info kesiapan & berkas BAST untuk tujuan distribusi ini
+        $namaTujuan = trim((string)($dist['nama_tujuan'] ?? ''));
+        $grouped = $this->distribusiModel->getGroupedByTujuan($paket['id']);
+        $grpInfo = $grouped[$namaTujuan] ?? null;
+        $isBastReady = !empty($grpInfo['is_bast_ready']);
+        $uploadedBast = null;
+        if ($namaTujuan !== '') {
+            foreach ($this->dokumenModel->getByPaketId($paket['id']) as $doc) {
+                if (stripos((string)$doc['nama_dokumen'], $namaTujuan) !== false || stripos((string)$doc['nama_file_asli'], $namaTujuan) !== false) {
+                    $uploadedBast = [
+                        'id'             => (int)$doc['id'],
+                        'nama_dokumen'   => $doc['nama_dokumen'],
+                        'nama_file_asli' => $doc['nama_file_asli'],
+                    ];
+                    break;
+                }
+            }
+        }
+
         header('Content-Type: application/json');
         echo json_encode([
             'success' => true,
@@ -2142,7 +2187,12 @@ class PaketController {
                 'satuan' => $dist['satuan'] ?? 'Unit',
                 'status_distribusi' => $dist['status_distribusi'] ?? 'Belum Dipesan'
             ],
-            'photos' => $photos
+            'photos' => $photos,
+            'bast' => [
+                'nama_tujuan'   => $namaTujuan,
+                'is_bast_ready' => $isBastReady,
+                'uploaded_bast' => $uploadedBast,
+            ],
         ]);
         exit;
     }

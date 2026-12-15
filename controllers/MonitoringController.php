@@ -26,7 +26,66 @@ class MonitoringController {
             $this->modalView((string)$token, (string)$paketIdOrKode, (string)$module);
             return;
         }
+        if ($subAction === 'cetakBast' && !empty($paketIdOrKode)) {
+            $this->cetakBast((string)$token, (string)$paketIdOrKode);
+            return;
+        }
         $this->show((string)$token);
+    }
+
+    private function cetakBast(string $token, string $paketIdOrKode) {
+        $kolab = $this->kolabModel->getByShareToken($token);
+        if (!$kolab) {
+            $this->renderNotFound('Link monitoring tidak valid.');
+            return;
+        }
+
+        $modalData = $this->kolabModel->getReadonlyModalData((int)$kolab['id'], $paketIdOrKode);
+        if (!$modalData || empty($modalData['paket'])) {
+            $this->renderNotFound('Paket tidak ditemukan dalam ruang kolaborasi ini.');
+            return;
+        }
+
+        $paket = $modalData['paket'];
+        $namaTujuan = trim((string)($_GET['tujuan'] ?? ''));
+        if ($namaTujuan === '') {
+            $this->renderNotFound('Lokasi tujuan penerima belum dipilih.');
+            return;
+        }
+
+        require_once MODEL_PATH . '/PaketKegiatan.php';
+        require_once MODEL_PATH . '/Perusahaan.php';
+        require_once MODEL_PATH . '/PaketDistribusi.php';
+        $paketModel = new PaketKegiatan();
+        $perusahaanModel = new Perusahaan();
+        $distribusiModel = new PaketDistribusi();
+
+        $paket = $paketModel->getById((int)$modalData['paket']['id']);
+        if (!$paket) {
+            $this->renderNotFound('Data paket tidak ditemukan.');
+            return;
+        }
+        $perusahaan = $perusahaanModel->getById($paket['perusahaan_id']);
+        $items = $distribusiModel->getItemsByTujuan($paket['id'], $namaTujuan);
+        if (empty($items)) {
+            $this->renderNotFound('Tidak ada data barang untuk tujuan: ' . $namaTujuan);
+            return;
+        }
+
+        $first = $items[0];
+        $tujuan = [
+            'nama_tujuan' => $first['nama_tujuan'],
+            'kategori'    => $first['kategori'],
+            'nama_pic'    => $first['nama_pic'] ?: ($first['master_pic'] ?? ''),
+            'jabatan_pic' => $first['master_jabatan'] ?? 'Kepala Sekolah',
+            'no_kontak'   => $first['no_kontak'] ?: ($first['master_kontak'] ?? ''),
+            'alamat'      => $first['alamat'] ?: ($first['master_alamat'] ?? ''),
+            'kab_kota'    => $first['kab_kota'] ?? ''
+        ];
+        $bastDate = !empty($_GET['tgl']) ? $_GET['tgl'] : ($first['tanggal_terima'] ?: date('Y-m-d'));
+
+        require_once VIEW_PATH . '/paket/cetak_bast.php';
+        exit;
     }
 
     private function modalView(string $token, string $paketIdOrKode, string $module) {

@@ -901,4 +901,164 @@ class Kolaborasi {
             ],
         ];
     }
+
+    /**
+     * Analisa Kelengkapan Dokumen per Paket -> per Tujuan
+     * Syarat: Pemesanan di (paket, tujuan) sudah 100%, tetapi Dokumentasi atau BAST belum 100%.
+     */
+    public function getKelengkapanDokumen(int $kolabId): array {
+        $stmt = $this->db->prepare("
+            SELECT pd.id, pd.paket_id, pd.item_id, pd.nama_tujuan, pd.kab_kota,
+                   pd.jumlah, pd.status_barang, pd.status_distribusi,
+                   pd.ekspedisi, pd.no_resi,
+                   pk.kode_paket, pk.nama_paket, pk.is_dok_selesai,
+                   pi.komponen, pi.satuan,
+                   p.nama as perusahaan_nama,
+                   COALESCE(pdk.dok_cnt, 0) as dok_cnt
+            FROM kolaborasi_groups kg
+            INNER JOIN paket_group pg ON kg.group_id = pg.id
+            INNER JOIN paket_kegiatan pk ON pk.group_id = pg.id
+            INNER JOIN paket_distribusi pd ON pd.paket_id = pk.id
+            LEFT JOIN paket_items pi ON pd.item_id = pi.id
+            LEFT JOIN perusahaan p ON pk.perusahaan_id = p.id
+            LEFT JOIN (
+                SELECT distribusi_id, COUNT(*) as dok_cnt
+                FROM paket_dokumentasi
+                GROUP BY distribusi_id
+            ) pdk ON pd.id = pdk.distribusi_id
+            WHERE kg.kolaborasi_id = ?
+              AND (
+                  pk.perusahaan_id IS NULL
+                  OR EXISTS (
+                      SELECT 1 FROM kolaborasi_anggota km
+                      WHERE km.kolaborasi_id = kg.kolaborasi_id
+                        AND km.user_id = p.user_id
+                        AND km.status = 'joined'
+                  )
+              )
+            ORDER BY pk.nama_paket ASC, pd.nama_tujuan ASC, pd.id ASC
+        ");
+        $stmt->execute([$kolabId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($rows)) {
+            return ['groups' => [], 'total_items' => 0];
+        }
+
+        // Ambil seluruh dokumen BAST paket yang terlibat
+        $paketIds = array_values(array_unique(array_map('intval', array_column($rows, 'paket_id'))));
+        $docsByPaket = [];
+        if (!empty($paketIds)) {
+            $ph = implode(',', array_fill(0, count($paketIds), '?'));
+            $dStmt = $this->db->prepare("SELECT paket_id, nama_dokumen, nama_file_asli FROM paket_dokumen WHERE paket_id IN ($ph)");
+            $dStmt->execute($paketIds);
+            foreach ($dStmt->fetchAll(PDO::FETCH_ASSOC) as $doc) {
+                $docsByPaket[(int)$doc['paket_id']][] = $doc;
+            }
+        }
+
+        // Kelompokkan per (paket_id, nama_tujuan)
+        $grouped = [];
+        foreach ($rows as $r) {
+            $rawTujuan = trim((string)($r['nama_tujuan'] ?? ''));
+            if ($rawTujuan === '') continue;
+            $pid = (int)$r['paket_id'];
+            $gKey = $pid . '|' . mb_strtoupper($rawTujuan);
+
+            if (!isset($grouped[$gKey])) {
+                $grouped[$gKey] = [
+                    'paket_id'        => $pid,
+                    'kode_paket'      => $r['kode_paket'] ?: ('#' . $pid),
+                    'nama_paket'      => $r['nama_paket'] ?? '-',
+                    'perusahaan_nama' => $r['perusahaan_nama'] ?? '-',
+                    'is_dok_selesai'  => ((int)($r['is_dok_selesai'] ?? 0) === 1),
+                    'nama_tujuan'     => $rawTujuan,
+                    'kab_kota'        => trim((string)($r['kab_kota'] ?? '')),
+                    'all_ordered'     => true,
+                    'all_dok_done'    => true,
+                    'bast_done'       => false,
+                    'rows'            => [],
+                ];
+            }
+
+            if (($r['status_barang'] ?? '') !== 'Sudah Dipesan') {
+                $grouped[$gKey]['all_ordered'] = false;
+            }
+
+            $hasDok = $grouped[$gKey]['is_dok_selesai'] || ((int)($r['dok_cnt'] ?? 0) > 0);
+            if (!$hasDok) {
+                $grouped[$gKey]['all_dok_done'] = false;
+            }
+
+            $r['_has_dok'] = $hasDok;
+            $grouped[$gKey]['rows'][] = $r;
+        }
+
+        // Cek BAST & filter hanya yang pemesanan 100% TAPI (dok atau bast belum 100%)
+        $resultGroups = [];
+        $totalItems = 0;
+
+        foreach ($grouped as $g) {
+            if (!$g['all_ordered']) {
+                continue;
+            }
+
+            $bastDone = false;
+            foreach (($docsByPaket[$g['paket_id']] ?? []) as $doc) {
+                if (stripos((string)$doc['nama_dokumen'], $g['nama_tujuan']) !== false
+                    || stripos((string)$doc['nama_file_asli'], $g['nama_tujuan']) !== false) {
+                    $bastDone = true;
+                    break;
+                }
+            }
+            $g['bast_done'] = $bastDone;
+
+            // Jika dokumentasi & BAST di tujuan ini sudah 100%, tidak perlu ditampilkan
+            if ($g['all_dok_done'] && $g['bast_done']) {
+                continue;
+            }
+
+            $itemsOut = [];
+            foreach ($g['rows'] as $r) {
+                $sDist = trim((string)($r['status_distribusi'] ?? ''));
+                if ($sDist === 'Tiba di Tujuan' || $sDist === 'Tiba di Gudang') {
+                    $statusLabel = 'SAMPAI';
+                } elseif ($sDist === 'Tiba di Rumah' || stripos($sDist, 'rumah') !== false) {
+                    $statusLabel = $sDist !== '' ? strtoupper($sDist) : 'TRANSIT';
+                } elseif ($sDist !== '') {
+                    $statusLabel = strtoupper($sDist);
+                } else {
+                    $statusLabel = 'BELUM DIKIRIM';
+                }
+
+                $missing = [];
+                if (!$g['bast_done']) {
+                    $missing[] = 'BAST';
+                }
+                if (!$r['_has_dok']) {
+                    $missing[] = 'DOKUMENTASI';
+                }
+
+                $itemsOut[] = [
+                    'nama_barang'   => $r['komponen'] ?? '-',
+                    'jumlah'        => (float)($r['jumlah'] ?? 0),
+                    'satuan'        => $r['satuan'] ?: 'Unit',
+                    'ekspedisi'     => trim((string)($r['ekspedisi'] ?? '')),
+                    'no_resi'       => trim((string)($r['no_resi'] ?? '')),
+                    'status_label'  => $statusLabel,
+                    'has_dok'       => $r['_has_dok'],
+                    'tindak_lanjut' => !empty($missing) ? implode(', ', $missing) : '-',
+                ];
+                $totalItems++;
+            }
+
+            unset($g['rows']);
+            $g['items'] = $itemsOut;
+            $resultGroups[] = $g;
+        }
+
+        return [
+            'groups'      => $resultGroups,
+            'total_items' => $totalItems,
+        ];
+    }
 }

@@ -1883,6 +1883,189 @@
 
 
 <!-- ============================================================== -->
+<!-- NATIVE SUB-MODAL: UNIFIED 4-TAB ACTION (ORDER/DIST/DOK/BAST)   -->
+<!-- ============================================================== -->
+<div id="modalUnifiedDistAction" class="app-modal fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 opacity-0 pointer-events-none hidden">
+    <div class="modal-card bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-xl w-full transform scale-95 opacity-0 transition-all duration-200 overflow-hidden max-h-[92vh] flex flex-col">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="unifiedActionIconWrap" class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-base shadow-xs shrink-0">
+                    <ion-icon id="unifiedActionIcon" name="layers-outline"></ion-icon>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm">Kelola Item &amp; Pengiriman</h3>
+                    <p class="text-[11px] text-slate-500 truncate" id="unifiedActionSub">-</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.ProModal.close('modalUnifiedDistAction')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer shrink-0">
+                <ion-icon name="close-outline" class="text-lg"></ion-icon>
+            </button>
+        </div>
+
+        <!-- 4 Tab Switcher -->
+        <div class="px-5 pt-3 pb-2 bg-slate-50/60 border-b border-slate-200/80 flex items-center gap-1.5 overflow-x-auto shrink-0">
+            <button type="button" data-unified-tab="order" onclick="switchUnifiedDistTab('order')"
+                    class="unified-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                <ion-icon name="bag-check-outline"></ion-icon>
+                <span>Order</span>
+            </button>
+            <button type="button" data-unified-tab="distribusi" onclick="switchUnifiedDistTab('distribusi')"
+                    class="unified-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                <ion-icon name="paper-plane-outline"></ion-icon>
+                <span>Distribusi</span>
+            </button>
+            <button type="button" data-unified-tab="dokumentasi" onclick="switchUnifiedDistTab('dokumentasi')"
+                    class="unified-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                <ion-icon name="camera-outline"></ion-icon>
+                <span>Dokumentasi</span>
+                <span id="unifiedDokCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-teal-100 text-teal-800 text-[10px]">0</span>
+            </button>
+            <button type="button" data-unified-tab="bast" onclick="switchUnifiedDistTab('bast')"
+                    class="unified-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                <ion-icon name="ribbon-outline"></ion-icon>
+                <span>BAST</span>
+                <span id="unifiedBastBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px]"></span>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto p-5 flex-1">
+            <!-- TAB 1: ORDER -->
+            <form id="formUnifiedOrder" onsubmit="submitUnifiedOrder(event)" class="unified-panel space-y-3.5" data-panel="order">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Pemesanan <span class="text-rose-500">*</span></label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer bg-white hover:bg-slate-50 transition-colors">
+                            <input type="radio" name="status_barang" value="Belum Dipesan" id="uOrderBelum" onchange="toggleUnifiedOrderInputs()">
+                            <span class="text-xs font-semibold text-slate-700">Belum Dipesan</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer bg-white hover:bg-emerald-50/50 transition-colors">
+                            <input type="radio" name="status_barang" value="Sudah Dipesan" id="uOrderSudah" onchange="toggleUnifiedOrderInputs()">
+                            <span class="text-xs font-semibold text-emerald-800">Sudah Dipesan</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="uOrderDetailSection" class="space-y-3 pt-2 border-t border-slate-100 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pengiriman</label>
+                        <select name="tujuan_pengiriman" id="uOrderTujuan"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-semibold text-slate-700">
+                            <option value="__CLEAR__">Belum Dikirim</option>
+                            <option value="Dikirim ke Rumah">Dikirim ke Rumah (Transit)</option>
+                            <option value="Dikirim ke Gudang">Dikirim ke Gudang</option>
+                            <option value="Dikirim ke Tujuan">Dikirim ke Tujuan</option>
+                            <option value="Tiba di Rumah" class="hidden" disabled>Tiba di Rumah (Sudah Tiba)</option>
+                            <option value="Tiba di Gudang" class="hidden" disabled>Tiba di Gudang (Sudah Tiba)</option>
+                            <option value="Tiba di Tujuan" class="hidden" disabled>Tiba di Tujuan (Sudah Tiba)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang Dibeli / Toko</label>
+                        <input type="text" name="nama_barang" id="uOrderNama" placeholder="Contoh: Asus Official Store / Tokopedia"
+                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-semibold">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Ekspedisi</label>
+                            <input type="text" name="ekspedisi" id="uOrderEkspedisi" placeholder="JNE / SiCepat..."
+                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Resi</label>
+                            <input type="text" name="no_resi" id="uOrderResi" placeholder="No Resi..."
+                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-mono">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Beli Satuan (Rp)</label>
+                            <input type="text" name="harga_satuan" id="uOrderHarga" placeholder="0" oninput="formatRupiahInput(this)"
+                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-mono font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Ongkos Kirim (Rp)</label>
+                            <input type="text" name="ongkos_kirim" id="uOrderOngkir" placeholder="0" oninput="formatRupiahInput(this)"
+                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 transition-all font-mono font-semibold">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="window.ProModal.close('modalUnifiedDistAction')"
+                            class="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
+                    <button type="submit" id="btnUnifiedSaveOrder"
+                            class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer">Simpan Order</button>
+                </div>
+            </form>
+
+            <!-- TAB 2: DISTRIBUSI -->
+            <form id="formUnifiedDistribusi" onsubmit="submitUnifiedDistribusi(event)" class="unified-panel hidden space-y-4" data-panel="distribusi">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Pengiriman / Penerimaan <span class="text-rose-500">*</span></label>
+                    <select name="status_distribusi" id="uDistSelect" required
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:border-indigo-500 transition-all font-semibold text-slate-800">
+                        <option value="Tiba di Rumah">Tiba di Rumah (Transit)</option>
+                        <option value="Tiba di Gudang">Tiba di Gudang</option>
+                        <option value="Tiba di Tujuan">Tiba di Tujuan</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Status <strong>Tiba di Gudang</strong> &amp; <strong>Tiba di Tujuan</strong> menandakan barang sudah sampai &amp; siap diterbitkan BAST.</p>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="window.ProModal.close('modalUnifiedDistAction')"
+                            class="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl text-xs font-semibold cursor-pointer">Tutup</button>
+                    <button type="submit" id="btnUnifiedSaveDist"
+                            class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer">Simpan Distribusi</button>
+                </div>
+            </form>
+
+            <!-- TAB 3: DOKUMENTASI -->
+            <div class="unified-panel hidden space-y-3.5" data-panel="dokumentasi">
+                <form id="formUnifiedUploadFoto" onsubmit="submitUnifiedUploadFoto(event)" class="p-3 bg-teal-50/50 border border-teal-200/80 rounded-xl space-y-2.5">
+                    <div class="text-xs font-bold text-teal-800">Upload Foto Dokumentasi Baru</div>
+                    <input type="file" id="uDokFileInput" name="fotos[]" accept="image/*" multiple required
+                           class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer">
+                    <div class="flex gap-2">
+                        <input type="text" id="uDokKeterangan" name="keterangan" placeholder="Keterangan foto (opsional)..."
+                               class="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+                        <button type="submit" id="btnUnifiedUploadFoto"
+                                class="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg text-xs cursor-pointer shrink-0">
+                            Upload Foto
+                        </button>
+                    </div>
+                </form>
+
+                <div>
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Foto Terupload</div>
+                    <div id="uDokPhotoList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto">
+                        <p class="col-span-full text-xs text-slate-400 italic">Memuat foto...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: BAST -->
+            <div class="unified-panel hidden space-y-3.5" data-panel="bast">
+                <div id="uBastStatusBox" class="p-3 rounded-xl border text-xs">
+                    Memuat status BAST...
+                </div>
+
+                <form id="formUnifiedUploadBast" onsubmit="submitUnifiedUploadBast(event)" class="hidden p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                    <div class="text-xs font-bold text-slate-700">Upload / Ganti Berkas Scan BAST</div>
+                    <input type="file" id="uBastFileInput" name="file_dokumen" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" required
+                           class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="submit" id="btnUnifiedUploadBast"
+                                class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs cursor-pointer">
+                            Upload BAST
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
 <!-- NATIVE SUB-MODAL: UPDATE STATUS PEMESANAN BARANG               -->
 <!-- ============================================================== -->
 <div id="modalNativeStatusBarang" class="app-modal fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 transition-all duration-200 opacity-0 pointer-events-none hidden">
@@ -2572,26 +2755,40 @@ function openNativeEditItemModal(it) {
 
 
 /**
- * Native Update Status Barang Modal Trigger & AJAX Submit
+ * Unified 4-Tab Modal: Order | Distribusi | Dokumentasi | BAST
  */
+window.currentUnifiedDist = null;
+window.currentUnifiedTab = 'order';
+
 function openNativeUpdateStatusBarangModal(dist) {
+    openUnifiedDistActionModal(dist, 'order');
+}
+
+function openNativeUpdateStatusDistribusiModal(dist) {
+    openUnifiedDistActionModal(dist, 'distribusi');
+}
+
+function openUnifiedDistActionModal(dist, initialTab = 'order') {
     if (!dist) return;
-    document.getElementById('nativeStatusBarangDistId').value = dist.id;
-    const sub = document.getElementById('nativeStatusBarangSub');
-    if (sub) sub.textContent = (dist.nama_tujuan || '-') + ' (' + (dist.nama_komponen || dist.komponen || '-') + ')';
+    window.currentUnifiedDist = Object.assign({}, dist);
 
+    const sub = document.getElementById('unifiedActionSub');
+    if (sub) {
+        const komp = dist.nama_komponen || dist.komponen || dist.nama_barang || '-';
+        sub.textContent = (dist.nama_tujuan || '-') + ' — ' + komp + ' (' + (parseFloat(dist.jumlah) || 0) + ' ' + (dist.satuan || 'Unit') + ')';
+    }
+
+    // Populate Tab 1: Order
     const isSudah = (dist.status_barang === 'Sudah Dipesan');
-    document.getElementById('radioStatusSudahPesan').checked = isSudah;
-    document.getElementById('radioStatusBelumPesan').checked = !isSudah;
+    document.getElementById('uOrderSudah').checked = isSudah;
+    document.getElementById('uOrderBelum').checked = !isSudah;
+    document.getElementById('uOrderNama').value = dist.nama_barang || '';
+    document.getElementById('uOrderEkspedisi').value = dist.ekspedisi || '';
+    document.getElementById('uOrderResi').value = dist.no_resi || '';
+    document.getElementById('uOrderHarga').value = dist.harga_satuan ? new Intl.NumberFormat('id-ID').format(dist.harga_satuan) : '';
+    document.getElementById('uOrderOngkir').value = dist.ongkos_kirim ? new Intl.NumberFormat('id-ID').format(dist.ongkos_kirim) : '';
 
-    document.getElementById('nativeStatusBarangNama').value = dist.nama_barang || '';
-    document.getElementById('nativeStatusBarangEkspedisi').value = dist.ekspedisi || '';
-    document.getElementById('nativeStatusBarangResi').value = dist.no_resi || '';
-    document.getElementById('nativeStatusBarangHarga').value = dist.harga_satuan ? new Intl.NumberFormat('id-ID').format(dist.harga_satuan) : '';
-    const ongkirEl = document.getElementById('nativeStatusBarangOngkir');
-    if (ongkirEl) ongkirEl.value = dist.ongkos_kirim ? new Intl.NumberFormat('id-ID').format(dist.ongkos_kirim) : '';
-
-    const tujuanEl = document.getElementById('nativeStatusBarangTujuan');
+    const tujuanEl = document.getElementById('uOrderTujuan');
     if (tujuanEl) {
         const sDist = (dist.status_distribusi || '').trim();
         tujuanEl.querySelectorAll('option[value^="Tiba di "]').forEach(opt => {
@@ -2605,9 +2802,341 @@ function openNativeUpdateStatusBarangModal(dist) {
             tujuanEl.value = '__CLEAR__';
         }
     }
+    toggleUnifiedOrderInputs();
 
-    toggleNativeStatusBarangInputs();
-    window.ProModal.open('modalNativeStatusBarang');
+    // Populate Tab 2: Distribusi
+    const distSel = document.getElementById('uDistSelect');
+    if (distSel) {
+        const val = (dist.status_distribusi || '').trim().toLowerCase();
+        if (val.includes('gudang')) distSel.value = 'Tiba di Gudang';
+        else if (val.includes('tujuan')) distSel.value = 'Tiba di Tujuan';
+        else distSel.value = 'Tiba di Rumah';
+    }
+
+    switchUnifiedDistTab(initialTab);
+    window.ProModal.open('modalUnifiedDistAction');
+    loadUnifiedExtraData();
+}
+
+function toggleUnifiedOrderInputs() {
+    const isSudah = document.getElementById('uOrderSudah')?.checked;
+    const sec = document.getElementById('uOrderDetailSection');
+    if (sec) sec.classList.toggle('hidden', !isSudah);
+}
+
+function switchUnifiedDistTab(tab) {
+    window.currentUnifiedTab = tab;
+    const iconCfg = {
+        order:       { icon: 'bag-check-outline', bg: 'bg-emerald-600' },
+        distribusi:  { icon: 'paper-plane-outline', bg: 'bg-indigo-600' },
+        dokumentasi: { icon: 'camera-outline', bg: 'bg-teal-600' },
+        bast:        { icon: 'ribbon-outline', bg: 'bg-amber-600' }
+    }[tab] || { icon: 'layers-outline', bg: 'bg-indigo-600' };
+
+    const iconEl = document.getElementById('unifiedActionIcon');
+    const wrapEl = document.getElementById('unifiedActionIconWrap');
+    if (iconEl) iconEl.setAttribute('name', iconCfg.icon);
+    if (wrapEl) wrapEl.className = 'w-8 h-8 rounded-lg text-white flex items-center justify-center text-base shadow-xs shrink-0 ' + iconCfg.bg;
+
+    document.querySelectorAll('.unified-tab-btn').forEach(btn => {
+        const active = (btn.getAttribute('data-unified-tab') === tab);
+        btn.className = active
+            ? 'unified-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 bg-white text-slate-900 shadow-xs border border-slate-200'
+            : 'unified-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 text-slate-500 hover:text-slate-800 hover:bg-white/60';
+    });
+
+    document.querySelectorAll('.unified-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-panel') !== tab);
+    });
+}
+
+function loadUnifiedExtraData() {
+    const dist = window.currentUnifiedDist;
+    const kode = currentOpenKode;
+    if (!dist || !kode) return;
+
+    fetch('<?= APP_URL ?>/paket/getDokumentasiList/' + encodeURIComponent(kode) + '/' + encodeURIComponent(dist.id))
+        .then(r => r.json())
+        .then(data => {
+            if (!data || !data.success) return;
+            renderUnifiedPhotos(data.photos || []);
+            renderUnifiedBast(data.bast || {});
+        })
+        .catch(() => {});
+}
+
+function renderUnifiedPhotos(photos) {
+    const badge = document.getElementById('unifiedDokCountBadge');
+    if (badge) {
+        badge.textContent = photos.length;
+        badge.classList.toggle('hidden', photos.length === 0);
+    }
+    const list = document.getElementById('uDokPhotoList');
+    if (!list) return;
+    if (!photos.length) {
+        list.innerHTML = '<p class="col-span-full text-xs text-slate-400 italic">Belum ada foto dokumentasi untuk item ini.</p>';
+        return;
+    }
+    list.innerHTML = photos.map(p => `
+        <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+            <a href="${p.url}" target="_blank" class="block aspect-video bg-slate-200 overflow-hidden">
+                <img src="${p.thumb_url}" alt="" class="w-full h-full object-cover">
+            </a>
+            <button type="button" onclick="deleteUnifiedPhoto(${parseInt(p.id, 10)})"
+                    class="absolute top-1.5 right-1.5 p-1 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white text-xs opacity-90 cursor-pointer"
+                    title="Hapus foto">
+                <ion-icon name="trash-outline"></ion-icon>
+            </button>
+            <div class="px-2 py-1 text-[10px] text-slate-600 truncate">${(p.keterangan || p.formatted_date || '')}</div>
+        </div>
+    `).join('');
+}
+
+function renderUnifiedBast(bast) {
+    const kode = currentOpenKode;
+    const tujuan = bast.nama_tujuan || (window.currentUnifiedDist?.nama_tujuan || '');
+    const ready = Boolean(bast.is_bast_ready);
+    const uploaded = bast.uploaded_bast || null;
+
+    const badge = document.getElementById('unifiedBastBadge');
+    if (badge) {
+        if (uploaded) {
+            badge.textContent = 'Ada';
+            badge.className = 'px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 text-[10px]';
+        } else if (ready) {
+            badge.textContent = 'Siap';
+            badge.className = 'px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px]';
+        } else {
+            badge.className = 'hidden';
+        }
+    }
+
+    const box = document.getElementById('uBastStatusBox');
+    const uploadForm = document.getElementById('formUnifiedUploadBast');
+    if (uploadForm) {
+        uploadForm.classList.toggle('hidden', !ready && !uploaded);
+    }
+    if (!box) return;
+
+    const cetakBtn = ready
+        ? `<a href="<?= APP_URL ?>/paket/cetakBast/${encodeURIComponent(kode)}?tujuan=${encodeURIComponent(tujuan)}" target="_blank"
+              class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-semibold">
+              <ion-icon name="print-outline"></ion-icon><span>Cetak BAST</span>
+           </a>`
+        : `<span class="text-[11px] text-slate-400 italic">Menunggu semua barang di tujuan tiba di Gudang/Tujuan</span>`;
+
+    const fileHtml = uploaded
+        ? `<div class="mt-2.5 pt-2.5 border-t border-slate-200/80 flex items-center justify-between gap-2">
+               <div class="min-w-0">
+                   <div class="font-bold text-emerald-700 truncate">${uploaded.nama_dokumen}</div>
+                   <div class="text-[10px] text-slate-400 truncate">${uploaded.nama_file_asli}</div>
+               </div>
+               <div class="flex items-center gap-1.5 shrink-0">
+                   <a href="<?= APP_URL ?>/paket/downloadDokumen/${encodeURIComponent(kode)}/${uploaded.id}?view=1" target="_blank"
+                      class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Lihat</a>
+                   <button type="button" onclick="deleteUnifiedBast(${uploaded.id})"
+                           class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-[11px] font-semibold cursor-pointer">Hapus</button>
+               </div>
+           </div>`
+        : '';
+
+    box.className = ready
+        ? 'p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 text-xs'
+        : 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs';
+    box.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+                <div class="font-bold text-slate-800">${tujuan || '-'}</div>
+                <div class="text-[11px] ${ready ? 'text-emerald-700 font-semibold' : 'text-slate-500'}">
+                    ${ready ? '✓ Semua barang sudah tiba (Siap BAST)' : 'Status BAST: Belum lengkap'}
+                </div>
+            </div>
+            ${cetakBtn}
+        </div>
+        ${fileHtml}
+    `;
+}
+
+function submitUnifiedOrder(e) {
+    e.preventDefault();
+    const dist = window.currentUnifiedDist;
+    const kode = currentOpenKode;
+    if (!kode || !dist) return;
+
+    const formData = new FormData(document.getElementById('formUnifiedOrder'));
+    const btn = document.getElementById('btnUnifiedSaveOrder');
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+    fetch('<?= APP_URL ?>/paket/updateStatusBarang/' + encodeURIComponent(kode) + '/' + encodeURIComponent(dist.id), {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Order'; }
+        if (data.success) {
+            const tujuanVal = formData.get('tujuan_pengiriman');
+            if (formData.get('status_barang') === 'Belum Dipesan') {
+                dist.status_distribusi = '';
+            } else if (tujuanVal && tujuanVal !== '__CLEAR__') {
+                dist.status_distribusi = tujuanVal;
+            }
+            if (window.ProToast) window.ProToast.success(data.message || 'Order berhasil disimpan!');
+            refreshCurrentNativeModal();
+        } else if (window.ProToast) {
+            window.ProToast.error(data.message || 'Gagal menyimpan order.');
+        }
+    })
+    .catch(() => { if (btn) { btn.disabled = false; btn.textContent = 'Simpan Order'; } });
+}
+
+function submitUnifiedDistribusi(e) {
+    e.preventDefault();
+    const dist = window.currentUnifiedDist;
+    const kode = currentOpenKode;
+    if (!kode || !dist) return;
+
+    const formData = new FormData(document.getElementById('formUnifiedDistribusi'));
+    const btn = document.getElementById('btnUnifiedSaveDist');
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+    fetch('<?= APP_URL ?>/paket/updateStatusDistribusi/' + encodeURIComponent(kode) + '/' + encodeURIComponent(dist.id), {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Distribusi'; }
+        if (data.success) {
+            dist.status_distribusi = formData.get('status_distribusi');
+            if (window.ProToast) window.ProToast.success(data.message || 'Status distribusi disimpan!');
+            refreshCurrentNativeModal();
+            loadUnifiedExtraData();
+        } else if (window.ProToast) {
+            window.ProToast.error(data.message || 'Gagal menyimpan status distribusi.');
+        }
+    })
+    .catch(() => { if (btn) { btn.disabled = false; btn.textContent = 'Simpan Distribusi'; } });
+}
+
+function submitUnifiedUploadFoto(e) {
+    e.preventDefault();
+    const dist = window.currentUnifiedDist;
+    const kode = currentOpenKode;
+    const fileEl = document.getElementById('uDokFileInput');
+    if (!kode || !dist || !fileEl?.files?.length) return;
+
+    const fd = new FormData();
+    fd.append('distribusi_id', dist.id);
+    fd.append('keterangan', document.getElementById('uDokKeterangan')?.value || '');
+    fd.append('is_ajax', '1');
+    Array.from(fileEl.files).forEach(f => fd.append('fotos[]', f));
+
+    const btn = document.getElementById('btnUnifiedUploadFoto');
+    if (btn) { btn.disabled = true; btn.textContent = 'Mengupload...'; }
+
+    fetch('<?= APP_URL ?>/paket/uploadDokumentasi/' + encodeURIComponent(kode), {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Upload Foto'; }
+        if (data.success) {
+            fileEl.value = '';
+            document.getElementById('uDokKeterangan').value = '';
+            if (window.ProToast) window.ProToast.success(data.message || 'Foto dokumentasi diupload!');
+            loadUnifiedExtraData();
+            refreshCurrentNativeModal();
+        } else if (window.ProToast) {
+            window.ProToast.error(data.message || 'Gagal upload foto.');
+        }
+    })
+    .catch(() => { if (btn) { btn.disabled = false; btn.textContent = 'Upload Foto'; } });
+}
+
+function deleteUnifiedPhoto(fotoId) {
+    const kode = currentOpenKode;
+    if (!kode || !confirm('Hapus foto dokumentasi ini?')) return;
+    fetch('<?= APP_URL ?>/paket/deleteDokumentasi/' + encodeURIComponent(kode) + '/' + encodeURIComponent(fotoId), {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            if (window.ProToast) window.ProToast.success('Foto dihapus.');
+            loadUnifiedExtraData();
+            refreshCurrentNativeModal();
+        }
+    });
+}
+
+function submitUnifiedUploadBast(e) {
+    e.preventDefault();
+    const dist = window.currentUnifiedDist;
+    const kode = currentOpenKode;
+    const fileEl = document.getElementById('uBastFileInput');
+    if (!kode || !dist || !fileEl?.files?.length) return;
+
+    const fd = new FormData();
+    fd.append('jenis_dokumen', 'BAST');
+    fd.append('nama_dokumen', 'BAST - ' + (dist.nama_tujuan || 'Tujuan'));
+    fd.append('file_dokumen', fileEl.files[0]);
+
+    const btn = document.getElementById('btnUnifiedUploadBast');
+    if (btn) { btn.disabled = true; btn.textContent = 'Mengupload...'; }
+
+    fetch('<?= APP_URL ?>/paket/storeDokumen/' + encodeURIComponent(kode), {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Upload BAST'; }
+        if (data.success) {
+            fileEl.value = '';
+            if (window.ProToast) window.ProToast.success(data.message || 'BAST berhasil diupload!');
+            loadUnifiedExtraData();
+            refreshCurrentNativeModal();
+        } else if (window.ProToast) {
+            window.ProToast.error(data.message || 'Gagal upload BAST.');
+        }
+    })
+    .catch(() => { if (btn) { btn.disabled = false; btn.textContent = 'Upload BAST'; } });
+}
+
+function deleteUnifiedBast(docId) {
+    const kode = currentOpenKode;
+    if (!kode || !confirm('Hapus berkas BAST ini?')) return;
+    fetch('<?= APP_URL ?>/paket/deleteDokumen/' + encodeURIComponent(kode) + '/' + encodeURIComponent(docId) + '?ajax=1', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            if (window.ProToast) window.ProToast.success('Berkas BAST dihapus.');
+            loadUnifiedExtraData();
+            refreshCurrentNativeModal();
+        }
+    });
+}
+
+/**
+ * Legacy fallback wrappers (kept for compatibility)
+ */
+function toggleNativeStatusBarangInputs() {
+    const isSudah = document.getElementById('radioStatusSudahPesan')?.checked;
+    const sec = document.getElementById('sectionNativeDetailPesanan');
+    if (sec) {
+        if (isSudah) sec.classList.remove('hidden');
+        else sec.classList.add('hidden');
+    }
 }
 
 function openNativeOngkirModal(dist) {
@@ -2705,112 +3234,7 @@ function submitNativeKelolaOngkir(e) {
     });
 }
 
-function toggleNativeStatusBarangInputs() {
-    const isSudah = document.getElementById('radioStatusSudahPesan')?.checked;
-    const sec = document.getElementById('sectionNativeDetailPesanan');
-    if (sec) {
-        if (isSudah) sec.classList.remove('hidden');
-        else sec.classList.add('hidden');
-    }
-}
-
-function submitNativeStatusBarang(e) {
-    e.preventDefault();
-    const distId = document.getElementById('nativeStatusBarangDistId').value;
-    const form = document.getElementById('formNativeStatusBarang');
-    const formData = new FormData(form);
-    const kode = currentOpenKode;
-    if (!kode || !distId) return;
-
-    const btn = document.getElementById('btnSubmitNativeStatusBarang');
-    if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Menyimpan...';
-    }
-
-    fetch('<?= APP_URL ?>/paket/updateStatusBarang/' + encodeURIComponent(kode) + '/' + encodeURIComponent(distId), {
-        method: 'POST',
-        body: formData,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
-        if (data.success) {
-            window.ProModal.close('modalNativeStatusBarang');
-            if (window.ProToast) window.ProToast.success(data.message || 'Status pesanan berhasil disimpan!');
-            refreshCurrentNativeModal();
-        } else {
-            if (window.ProToast) window.ProToast.error(data.message || 'Gagal menyimpan status pesanan.');
-        }
-    })
-    .catch(() => {
-        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
-        window.ProModal.close('modalNativeStatusBarang');
-        refreshCurrentNativeModal();
-    });
-}
-
-/**
- * Native Update Status Pengiriman / Distribusi Modal Trigger & AJAX Submit
- */
-function openNativeUpdateStatusDistribusiModal(dist) {
-    if (!dist) return;
-    document.getElementById('nativeStatusDistId').value = dist.id;
-    const sub = document.getElementById('nativeStatusDistSub');
-    if (sub) sub.textContent = (dist.nama_tujuan || '-') + ' (' + (dist.nama_komponen || dist.komponen || dist.nama_barang || '-') + ')';
-
-    const sel = document.getElementById('nativeStatusDistSelect');
-    if (sel) {
-        let val = (dist.status_distribusi || '').trim();
-        if (val.toLowerCase().includes('gudang')) {
-            sel.value = 'Tiba di Gudang';
-        } else if (val.toLowerCase().includes('tujuan')) {
-            sel.value = 'Tiba di Tujuan';
-        } else {
-            sel.value = 'Tiba di Rumah';
-        }
-    }
-
-    window.ProModal.open('modalNativeStatusDistribusi');
-}
-
-function submitNativeStatusDistribusi(e) {
-    e.preventDefault();
-    const distId = document.getElementById('nativeStatusDistId').value;
-    const form = document.getElementById('formNativeStatusDistribusi');
-    const formData = new FormData(form);
-    const kode = currentOpenKode;
-    if (!kode || !distId) return;
-
-    const btn = document.getElementById('btnSubmitNativeStatusDist');
-    if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Menyimpan...';
-    }
-
-    fetch('<?= APP_URL ?>/paket/updateStatusDistribusi/' + encodeURIComponent(kode) + '/' + encodeURIComponent(distId), {
-        method: 'POST',
-        body: formData,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Status'; }
-        if (data.success) {
-            window.ProModal.close('modalNativeStatusDistribusi');
-            if (window.ProToast) window.ProToast.success(data.message || 'Status distribusi berhasil disimpan!');
-            refreshCurrentNativeModal();
-        } else {
-            if (window.ProToast) window.ProToast.error(data.message || 'Gagal menyimpan status distribusi.');
-        }
-    })
-    .catch(() => {
-        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Status'; }
-        window.ProModal.close('modalNativeStatusDistribusi');
-        refreshCurrentNativeModal();
-    });
-}
+// (Legacy submitNativeStatusBarang / openNativeUpdateStatusDistribusiModal / submitNativeStatusDistribusi digantikan oleh modalUnifiedDistAction)
 
 /**
  * Native Upload Foto Dokumentasi Modal Trigger

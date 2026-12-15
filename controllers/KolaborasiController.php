@@ -251,6 +251,52 @@ class KolaborasiController {
     }
 
     /**
+     * Analisa Kelengkapan Dokumen (Pemesanan 100% per Tujuan, Dokumentasi / BAST belum 100%)
+     */
+    public function kelengkapanDokumen($id) {
+        $kolabId = (int)$id;
+        $userId = (int)($_SESSION['admin_id'] ?? 0);
+        $kolab = $this->kolabModel->getById($kolabId);
+        if (!$kolab) {
+            flash('error', 'Ruang kolaborasi tidak ditemukan.');
+            redirect('/kolaborasi');
+            return;
+        }
+
+        $membership = $this->kolabModel->getMembership($kolabId, $userId);
+        if (!$membership || $membership['status'] !== 'joined') {
+            flash('error', 'Anda tidak memiliki akses ke ruang kolaborasi ini.');
+            redirect('/kolaborasi');
+            return;
+        }
+
+        $analisa = $this->kolabModel->getKelengkapanDokumen($kolabId);
+        $groups = $analisa['groups'];
+
+        if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+            $safeName = preg_replace('/[^a-zA-Z0-9_-]+/', '_', $kolab['nama']);
+            $filename = 'Analisa_Kelengkapan_Dokumen_' . trim($safeName, '_') . '_' . date('Ymd') . '.xls';
+            header('Content-Type: application/vnd.ms-excel; charset=utf-8');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Pragma: no-cache');
+            header('Expires: 0');
+            $isExcelExport = true;
+            require VIEW_PATH . '/kolaborasi/kelengkapan_dokumen.php';
+            exit;
+        }
+
+        $isExcelExport = false;
+        $this->view('kolaborasi/kelengkapan_dokumen', [
+            'title'         => 'Analisa Kelengkapan Dokumen: ' . $kolab['nama'],
+            'active'        => 'kolaborasi',
+            'kolab'         => $kolab,
+            'groups'        => $groups,
+            'totalItems'    => $analisa['total_items'],
+            'isExcelExport' => false,
+        ]);
+    }
+
+    /**
      * Update Pengaturan Ruang Kolaborasi (Owner)
      */
     public function update($id) {
