@@ -78,5 +78,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Constants
 define('MODAL_PASAL_PERCENTAGE', 0.13); // 13% dari pagu
+// Toggle sementara: true = buka akses Cetak & Upload BAST sekolah meski belum dipesan/tiba
+define('ALLOW_EARLY_BAST', filter_var(getenv('ALLOW_EARLY_BAST') !== false ? getenv('ALLOW_EARLY_BAST') : 'true', FILTER_VALIDATE_BOOLEAN));
 
 return [];

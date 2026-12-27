@@ -1568,15 +1568,17 @@ class PaketController {
             return;
         }
 
-        // Validasi: seluruh barang untuk tujuan ini harus sudah Tiba di Gudang atau Tiba di Tujuan
+        // Validasi: seluruh barang untuk tujuan ini harus sudah Tiba di Gudang atau Tiba di Tujuan (kecuali ALLOW_EARLY_BAST aktif)
         $notReady = false;
-        foreach ($items as $it) {
-            $sDist = trim($it['status_distribusi'] ?? '');
-            $sBarang = trim($it['status_barang'] ?? '');
-            $arrived = ($sBarang === 'Sudah Dipesan') && in_array($sDist, ['Tiba di Tujuan', 'Tiba di Gudang', 'Tiba di Gudang Transit', 'gudang']);
-            if (!$arrived) {
-                $notReady = true;
-                break;
+        if (!(defined('ALLOW_EARLY_BAST') && ALLOW_EARLY_BAST)) {
+            foreach ($items as $it) {
+                $sDist = trim($it['status_distribusi'] ?? '');
+                $sBarang = trim($it['status_barang'] ?? '');
+                $arrived = ($sBarang === 'Sudah Dipesan') && in_array($sDist, ['Tiba di Tujuan', 'Tiba di Gudang', 'Tiba di Gudang Transit', 'gudang']);
+                if (!$arrived) {
+                    $notReady = true;
+                    break;
+                }
             }
         }
 

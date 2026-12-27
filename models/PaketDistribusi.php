@@ -415,7 +415,7 @@ class PaketDistribusi {
 
             if ($isReceived) {
                 $grouped[$key]['status_count']['diterima']++;
-            } else {
+            } elseif (!(defined('ALLOW_EARLY_BAST') && ALLOW_EARLY_BAST)) {
                 $grouped[$key]['is_bast_ready'] = false;
             }
         }
